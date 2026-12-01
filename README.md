@@ -182,7 +182,10 @@ A single string or array sets all three groups to the same font(s).
 The package entrypoint is `src/lib.typ`; implementation lives in `src/defs.typ`,
 `src/labels.typ`, `src/styles.typ`, and `src/frontmatter.typ`. The `auto/link.sh`
 script links the repository into your local Typst package directory under
-`preview/unofficial-fasthesis:0.1.0` for testing.
+`preview/unofficial-fasthesis:0.1.0` for testing. Run it from the repository
+root with `bash auto/link.sh`; Windows (Git Bash/MSYS2/Cygwin), Linux, and
+macOS are supported. Override the detected directory by passing it as the
+first argument or by setting `TYPST_PACKAGE_PATH`.
 
 ## License
 
