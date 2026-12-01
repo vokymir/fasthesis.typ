@@ -56,7 +56,9 @@ Inside it the package:
   equations with the FAS visual identity;
 - generates the front matter pages in the order required by the work type;
 - switches front matter to roman page numbers `(i)`, `(ii)`, … and restarts
-  Arabic numbering at `1` for the main matter.
+  Arabic numbering at `1` for the main matter;
+- generates the table of contents before the body and the lists of figures,
+  tables and listings after the bibliography.
 
 You can still override any Typst setting *after* the show rule, e.g.
 `#set text(size: 11pt)` or `#set heading(numbering: "1.1")`.
@@ -76,7 +78,7 @@ document body, which is supplied automatically by `#show:`.
 | `sex` | str | `"he"` | `"he"`/`"she"` (only affects Czech declaration wording) |
 | `mode` | str | `"pdf"` | `"pdf"` (colour + background), `"prn"` (black only), `"nobggfx"` (colour, no background) |
 | `two-sided` | bool | `true` | Mirror running heads/footers for even and odd pages |
-| `bibliography-style` | str | `"iso690alph"` | `iso690alph`, `iso690auyr`, `iso690numb`, `ftalph` |
+| `bibliography-style` | str | `"iso690alph"` | `iso690alph`, `iso690auyr`, `iso690numb`, `ftalph` (Typst has no alphanumeric ISO 690 CSL style, so the alphabetical options use author-date) |
 | `font` | str, array, or dictionary | see *Fonts* | Override body, heading, or monospace font |
 | `supervisor` | str | `neuveden.` / `not specified.` | Supervisor name |
 | `date` | datetime | today | Date used on title pages and declaration |
@@ -93,6 +95,11 @@ document body, which is supplied automatically by `#show:`.
 | `trademark` | bool | `true` | Append the trademark disclaimer to the declaration |
 | `assignment-front`, `assignment-back` | path | none | Paths to the two assignment PDF pages (only for `ba`/`ma`) |
 | `show-background` | bool | `true` | Use the department background on the colour title page |
+| `table-of-contents` | bool | `true` | Generate the contents page before the body |
+| `list-of-figures` | bool | `true` | Generate the list of figures after the bibliography |
+| `list-of-tables` | bool | `true` | Generate the list of tables after the bibliography |
+| `list-of-listings` | bool | `true` | Generate the list of listings after the bibliography |
+| `toc-depth` | int | `3` | Heading levels included in the table of contents |
 
 Unknown or missing values never abort compilation. They fall back to a safe
 default and produce a visible *Template warnings* box in the document.
@@ -126,6 +133,71 @@ declaration, abstract, acknowledgement, and assignment pages.
 
 There is intentionally no default department. Set `department:` explicitly to
 avoid a warning and to get the correct logo and background.
+
+## Structure, headings and back matter
+
+Typst heading levels mirror the LaTeX sectioning commands:
+
+| Typst | LaTeX | Result |
+| --- | --- | --- |
+| `=` | `\chapter` | Big numbered box, full-width rule, new page |
+| `==` | `\section` | Numbered section |
+| `===` | `\subsection` | Numbered subsection |
+| `====` | `\subsubsection` | Numbered sub-subsection |
+| `=====` | `\paragraph` | Small inline heading |
+
+For an unnumbered chapter-like page, use
+`#heading(level: 1, numbering: none)[Foreword]`.
+
+Start the appendix by wrapping its chapters in `#appendix[...]`. This opens a
+new page, resets the heading counter and switches chapter numbers to `A`, `B`,
+…, just like the LaTeX `\appendix` command:
+
+```typst
+#import "@preview/unofficial-fasthesis:0.1.0": thesis, appendix
+
+#show: thesis.with(/* ... */)
+
+= Main chapter
+
+#appendix[
+  = First appendix
+  == Details
+]
+```
+
+Put `#bibliography(...)` at the end of the body. The contents page is placed
+before the body and the lists of figures, tables and listings after the
+bibliography. To place a list yourself, disable it in `thesis.with(...)` and
+call the corresponding public function:
+
+```typst
+#import "@preview/unofficial-fasthesis:0.1.0": *
+
+#contents()          // table of contents
+#list-of-figures()
+#list-of-tables()
+#list-of-listings()
+```
+
+A listing is an ordinary figure with a custom kind, which makes it show up in
+the list of listings:
+
+```typst
+#figure(
+  kind: "listing",
+  supplement: "Listing",
+  caption: [Example source code],
+)[
+  ```typst
+  #let x = 1
+  ```
+]
+```
+
+The package also exposes small semantic helpers from the original class:
+`#important[...]` for a highlighted note, `#term[...]`, `#filename[...]` and
+`#command[...]` for inline text.
 
 ## Fonts
 
@@ -167,6 +239,9 @@ A single string or array sets all three groups to the same font(s).
   above tables and below images, and styled raw/code blocks.
 - Page numbering: roman in parentheses for front matter, Arabic from `1` for
   the main matter.
+- Chapter/section hierarchy, contents, appendix with lettered chapters, and
+  the back-matter lists of figures, tables and listings.
+- The `important` callout and inline semantic helpers from the LaTeX manual.
 
 ## Out of scope
 
@@ -180,7 +255,8 @@ A single string or array sets all three groups to the same font(s).
 ## Local testing
 
 The package entrypoint is `src/lib.typ`; implementation lives in `src/defs.typ`,
-`src/labels.typ`, `src/styles.typ`, and `src/frontmatter.typ`.
+`src/labels.typ`, `src/styles.typ`, `src/frontmatter.typ`, `src/lists.typ`, and
+`src/helpers.typ`.
 
 Documents use the public package name, so Typst must be able to resolve
 `@preview/unofficial-fasthesis:0.1.0`. The scripts in `auto/` create a link
