@@ -51,20 +51,6 @@
   mono: ("GT America Mono", "DejaVu Sans Mono"),
 )
 
-// Return a normalized value plus a warning when the input was not recognized.
-#let normalize(value, table, fallback, name, warnings) = {
-  let key = if value == none { "" } else if type(value) == str { value } else { str(value) }
-  if key == "" {
-    warnings.push("`" + name + "` was not set; using `" + fallback + "`.")
-    fallback
-  } else if key in table {
-    table.at(key)
-  } else {
-    warnings.push("Unknown `" + name + "` value `" + key + "`; using `" + fallback + "`.")
-    fallback
-  }
-}
-
 #let font-list(fonts) = {
   if fonts == none {
     default-fonts
