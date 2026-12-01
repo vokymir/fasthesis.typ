@@ -7,11 +7,11 @@
 # === SETTINGS ===
 
 # this directory will be linked
-GIT_ROOT_DIR="typst"
-# typst-specific, to prevent clashes
-NAMESPACE="local"
+GIT_ROOT_DIR="fasthesis.typ"
+# package namespace used by the published package
+NAMESPACE="preview"
 
-PACKAGE_NAME="fasthesis"
+PACKAGE_NAME="unofficial-fasthesis"
 VERSION="0.1.0"
 
 # === CODE ===
