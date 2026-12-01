@@ -38,11 +38,13 @@
 #let languages = (cs: "cs", czech: "cs", en: "en", english: "en")
 #let modes = (pdf: "pdf", prn: "prn", nobggfx: "nobggfx")
 #let sexes = (he: "he", she: "she", male: "he", female: "she")
+// Typst bundles ISO 690 author-date and numeric CSL styles, but no
+// alphanumeric one. The two alphabetical LaTeX options use author-date.
 #let bibliography-styles = (
-  iso690alph: "alphanumeric",
+  iso690alph: "iso-690-author-date",
   iso690auyr: "iso-690-author-date",
   iso690numb: "iso-690-numeric",
-  ftalph: "alphanumeric",
+  ftalph: "iso-690-author-date",
 )
 
 #let default-fonts = (

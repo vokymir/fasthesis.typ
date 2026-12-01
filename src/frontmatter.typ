@@ -153,7 +153,7 @@
     paper: "a4",
     margin: (x: 37mm, top: 33mm, bottom: 40mm),
   )[
-    #heading(level: 2, numbering: none)[#t.at("declaration-label")]
+    #heading(level: 2, numbering: none, outlined: false)[#t.at("declaration-label")]
     #if data.lang == "cs" [
       #t.at("declaration-a") #t.determiner.at(data.work-type) #typ #t.wrote.at(data.sex) #t.at("declaration-b")
     ] else [
@@ -186,16 +186,16 @@
     margin: (x: 37mm, top: 33mm, bottom: 40mm),
   )[
     #if data.abstract-primary != none [
-      #heading(level: 2, numbering: none)[#t.at("abstract-primary")]
+      #heading(level: 2, numbering: none, outlined: false)[#t.at("abstract-primary")]
       #data.abstract-primary
       #v(2.5em)
     ]
     #if data.abstract-secondary != none [
-      #heading(level: 2, numbering: none)[#data.at("abstract-secondary-label")]
+      #heading(level: 2, numbering: none, outlined: false)[#data.at("abstract-secondary-label")]
       #data.abstract-secondary
       #v(2.5em)
     ]
-    #heading(level: 3, numbering: none)[#t.keywords]
+    #heading(level: 3, numbering: none, outlined: false)[#t.keywords]
     #if data.keywords.len() > 0 {
       data.keywords.join(" • ")
     } else {
@@ -210,7 +210,7 @@
     paper: "a4",
     margin: (x: 37mm, top: 33mm, bottom: 40mm),
   )[
-    #heading(level: 2, numbering: none)[#t.acknowledgement]
+    #heading(level: 2, numbering: none, outlined: false)[#t.acknowledgement]
     #data.acknowledgement
     #v(3em)
   ]

@@ -1,6 +1,7 @@
 // Typography that is attached to Typst's basic syntax with set/show rules.
 
 #import "defs.typ": colors, bibliography-styles
+#import "labels.typ"
 
 #let accent(data) = if data.mode == "prn" { black } else { colors.fas-dark }
 #let band(data) = if data.mode == "prn" { black } else { colors.fas }
@@ -10,7 +11,7 @@
 #let _header(data) = context {
   let page-no = counter(page).get().first()
   let odd = calc.rem(page-no, 2) == 1
-  let marks = query(selector(heading).before(here()))
+  let marks = query(selector(heading).before(here())).filter(h => h.numbering != none)
   let selected = if data.two-sided and not odd {
     _last-or-none(marks.filter(h => h.level == 1))
   } else {
@@ -53,7 +54,10 @@
   ]
 }
 
-#let apply(data) = {
+// Set and show rules only affect content inside the block that declares them.
+// Consequently this must wrap the document body instead of just declaring the
+// rules and returning — otherwise every rule below is silently discarded.
+#let apply(data, body) = {
   set page(
     paper: "a4",
     margin: (x: 37mm, top: 33mm, bottom: 40mm),
@@ -69,6 +73,8 @@
 
   show heading.where(level: 1): it => context {
     let num = _heading-number(it)
+    // Chapters (and unnumbered chapter-like matter) always open a new page.
+    pagebreak(weak: true)
     block(above: 1.6em, below: 1em)[
       #if it.numbering == none [
         #text(size: 30pt, weight: "bold", fill: accent(data), font: data.fonts.heading)[#it.body]
@@ -121,6 +127,11 @@
   )
   show raw: set text(font: data.fonts.mono, size: 0.92em)
 
-  set bibliography(style: bibliography-styles.at(data.bibliography-style, default: "alphanumeric"))
+  set bibliography(
+    title: labels.get(data.lang).bibliography,
+    style: bibliography-styles.at(data.bibliography-style, default: "iso-690-author-date"),
+  )
   show bibliography: set text(size: 11pt)
+
+  body
 }

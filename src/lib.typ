@@ -9,6 +9,8 @@
 #import "labels.typ"
 #import "frontmatter.typ"
 #import "styles.typ"
+#import "lists.typ"
+#import "helpers.typ"
 
 #let thesis(
   title: none,
@@ -37,6 +39,11 @@
   assignment-front: none,
   assignment-back: none,
   show-background: true,
+  table-of-contents: true,
+  list-of-figures: true,
+  list-of-tables: true,
+  list-of-listings: true,
+  toc-depth: 3,
   body,
 ) = {
   let warnings = ()
@@ -158,19 +165,47 @@
     keywords: if keyword-list.len() > 0 { keyword-list.join(", ") } else { "" },
   )
 
-  styles.apply(data)
-
   // Front matter uses lowercase roman numerals in parentheses.
   set page(numbering: "(i)")
   frontmatter.generate(data)
 
-  // Main matter restarts at 1 with Arabic numerals.
+  // Main matter restarts at 1 with Arabic numerals. Styles must wrap the body:
+  // set/show rules declared in a helper only affect content inside that helper.
   set page(numbering: "1")
-  [
+  lists.set-language(lang)
+  styles.apply(data)[
     #counter(page).update(1)
+    // Front matter headings are unnumbered but still step the heading counter.
+    #counter(heading).update(0)
+    #if table-of-contents [ #lists.contents(depth: toc-depth) ]
     #body
+    // The class puts the three lists in the back matter, after the bibliography.
+    #if list-of-figures [ #lists.figures() ]
+    #if list-of-tables [ #lists.tables() ]
+    #if list-of-listings [ #lists.listings() ]
   ]
 }
+
+// Mirrors the LaTeX \appendix command: chapter numbers become A, B, C, …
+// and the heading styles already attached by thesis keep applying.
+#let appendix(body) = {
+  set heading(numbering: "A.1.1.1.1")
+  counter(heading).update(0)
+  pagebreak(weak: true)
+  body
+}
+
+// Re-export the lists so they can also be placed manually at a custom spot.
+#let contents = lists.contents
+#let list-of-figures = lists.figures
+#let list-of-tables = lists.tables
+#let list-of-listings = lists.listings
+
+// Re-export the semantic helpers.
+#let important = helpers.important
+#let term = helpers.term
+#let filename = helpers.filename
+#let command = helpers.command
 
 // Re-export useful constants for advanced users.
 #let colors = defs.colors
