@@ -177,20 +177,103 @@ A single string or array sets all three groups to the same font(s).
 - PDF/A-2b output is not enforced; use Typst's own PDF export settings if your
   faculty requires archiving metadata.
 
-## Development
+## Local testing
 
 The package entrypoint is `src/lib.typ`; implementation lives in `src/defs.typ`,
-`src/labels.typ`, `src/styles.typ`, and `src/frontmatter.typ`. The `auto/link.sh`
-script links the repository into your local Typst package directory under
-`preview/unofficial-fasthesis:0.1.0` for testing. Run it from the repository
-root:
+`src/labels.typ`, `src/styles.typ`, and `src/frontmatter.typ`.
 
-- **Windows (no bash needed):** double-click `auto\link.cmd`, or run
-  `powershell.exe -NoProfile -ExecutionPolicy Bypass -File auto\link.ps1`.
-- **Linux, macOS, Git Bash/MSYS2/Cygwin:** run `bash auto/link.sh`.
+Documents use the public package name, so Typst must be able to resolve
+`@preview/unofficial-fasthesis:0.1.0`. The scripts in `auto/` create a link
+from that name to this repository inside Typst's local package directory.
+Because it is a live link (junction/symlink), edits in `src/` are picked up
+immediately — you only need to link once.
 
-Override the detected package directory by passing it as the first argument
-or by setting `TYPST_PACKAGE_PATH`.
+### 1. Link the repository (once)
+
+**Windows — no bash and no admin rights needed:**
+
+- double-click `auto\link.cmd`, or
+- from PowerShell:
+  ```powershell
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File auto\link.ps1
+  ```
+
+**Linux, macOS, Git Bash, MSYS2, Cygwin:**
+
+```sh
+bash auto/link.sh
+```
+
+Both scripts autodetect the destination:
+
+| OS | Package directory |
+| --- | --- |
+| Windows | `%APPDATA%\typst\packages` (the "Package path" printed by `typst info`) |
+| macOS | `~/Library/Application Support/typst/packages` |
+| Linux | `${XDG_DATA_HOME:-$HOME/.local/share}/typst/packages` |
+
+Override it by passing a path as the first argument, or with the
+`TYPST_PACKAGE_PATH` environment variable:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File auto\link.ps1 C:\custom\path
+```
+
+```sh
+bash auto/link.sh /custom/path
+# or: TYPST_PACKAGE_PATH=/custom/path bash auto/link.sh
+```
+
+### 2. Import it locally
+
+Use exactly the same import as in a published document — no path changes are
+needed for local testing:
+
+```typst
+#import "@preview/unofficial-fasthesis:0.1.0": thesis
+
+#show: thesis.with(
+  title: "My thesis",
+  author: "Jan Novák",
+  department: "kiv",
+)
+```
+
+If you do not want to link the package at all, put your test document in the
+**repository root** and import the source directly:
+
+```typst
+#import "src/lib.typ": thesis
+```
+
+Typst forbids relative paths that escape the project root, so from a document
+in `template/` you must use the linked `@preview/...` form (or pass
+`--root .` to the compiler). The published `template/main.typ` always uses
+`@preview/...` — typst-package-check rejects relative imports from a template
+into its own package.
+
+### 3. Compile
+
+```sh
+typst compile template/main.typ
+```
+
+If `typst` is not on your PATH, call the binary by its full path, e.g.:
+
+```powershell
+& 'C:\path\to\typst.exe' template/main.typ
+```
+
+### 4. Remove the link
+
+When you are done, delete the link (this does **not** touch the repository):
+
+```powershell
+cmd /c rmdir "%APPDATA%\typst\packages\preview\unofficial-fasthesis\0.1.0"
+```
+
+```sh
+rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/typst/packages/preview/unofficial-fasthesis/0.1.0"
 
 ## License
 
