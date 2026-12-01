@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+  <rect width="320" height="200" fill="#f2f2f2" stroke="#999" stroke-width="2"/>
+  <text x="160" y="100" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="18" fill="#666">Example figure</text>
+  <text x="160" y="130" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="12" fill="#999">Replace with your own image</text>
+</svg>
