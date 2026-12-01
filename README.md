@@ -224,6 +224,21 @@ bash auto/link.sh /custom/path
 # or: TYPST_PACKAGE_PATH=/custom/path bash auto/link.sh
 ```
 
+> **Important:** the override only changes where the link is *created*. Typst
+> independently chooses its package directory at compile time, so it will not
+> see a custom root unless `TYPST_PACKAGE_PATH` is set for the compilation too.
+> Unless you need a custom root, run the script with no argument: it uses the
+> "Package path" printed by `typst info`, which is where Typst already looks.
+> With a custom root, compile like this:
+>
+> ```powershell
+> $env:TYPST_PACKAGE_PATH = 'C:\custom\path'; typst compile template/main.typ
+> ```
+>
+> ```sh
+> TYPST_PACKAGE_PATH=/custom/path typst compile template/main.typ
+> ```
+
 ### 2. Import it locally
 
 Use exactly the same import as in a published document — no path changes are

@@ -39,19 +39,28 @@ if [ "$is_windows" -eq 1 ]; then
 fi
 
 # --- Locate the Typst package root ------------------------------------------
-base=""
-if [ "$#" -ge 1 ]; then
-  base="$1"
-elif [ -n "${TYPST_PACKAGE_PATH:-}" ]; then
-  base="$TYPST_PACKAGE_PATH"
-elif command -v typst >/dev/null 2>&1; then
-  base="$(typst info 2>/dev/null | awk '
+# `typst info` writes its report to stderr, so capture both streams.
+typst_base=""
+if command -v typst >/dev/null 2>&1; then
+  typst_base="$(typst info 2>&1 | awk '
     /^[[:space:]]*Package path[[:space:]]/ {
       sub(/^[[:space:]]*Package path[[:space:]]*/, "")
       print
       exit
     }
   ' || true)"
+fi
+
+base=""
+custom_base=0
+if [ "$#" -ge 1 ]; then
+  base="$1"
+  custom_base=1
+elif [ -n "${TYPST_PACKAGE_PATH:-}" ]; then
+  base="$TYPST_PACKAGE_PATH"
+  custom_base=1
+elif [ -n "$typst_base" ]; then
+  base="$typst_base"
 fi
 
 if [ -z "$base" ]; then
@@ -67,6 +76,9 @@ fi
 # `typst info` reports native paths on Windows; convert them to a bash path.
 if [ "$is_windows" -eq 1 ] && command -v cygpath >/dev/null 2>&1; then
   base="$(cygpath -u "$base")"
+  if [ -n "$typst_base" ]; then
+    typst_base="$(cygpath -u "$typst_base")"
+  fi
 fi
 
 target="$base/$SPEC"
@@ -101,5 +113,20 @@ else
   ln -s -- "$source_dir" "$target"
 fi
 
-echo "Linked successfully. Test with:"
-echo "  cd '$source_dir' && typst compile template/main.typ"
+echo "Linked successfully."
+
+# A custom package root is only used by typst if TYPST_PACKAGE_PATH is exported
+# at compile time. Say so instead of suggesting a test command that cannot work.
+needs_env=0
+if [ "$custom_base" -eq 1 ] && [ -n "$typst_base" ] && [ "$base" != "$typst_base" ]; then
+  needs_env=1
+  echo "Warning: typst looks in $typst_base" >&2
+  echo "         Export TYPST_PACKAGE_PATH when compiling, or re-run without a path argument." >&2
+fi
+
+echo "Test with:"
+if [ "$needs_env" -eq 1 ]; then
+  echo "  cd '$source_dir' && TYPST_PACKAGE_PATH='$base' typst compile template/main.typ"
+else
+  echo "  cd '$source_dir' && typst compile template/main.typ"
+fi

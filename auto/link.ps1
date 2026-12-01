@@ -23,17 +23,33 @@ $isWindows = ($env:OS -eq 'Windows_NT') -or `
   ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT)
 
 # --- Find the Typst package root ---------------------------------------------
+# `typst info` prints its report to stderr. Merging stderr into the pipeline in
+# PowerShell 5.1 creates ErrorRecords, which abort a script that uses
+# $ErrorActionPreference = 'Stop'. Going through cmd.exe avoids that.
+$typstBase = $null
+if (Get-Command typst -ErrorAction SilentlyContinue) {
+  if ($isWindows) {
+    $info = (& cmd.exe /c "typst info 2>&1" | Out-String)
+  }
+  else {
+    $info = (& typst info 2>&1 | Out-String)
+  }
+  $match = [regex]::Match($info, '(?m)^\s*Package path\s+(.+?)\s*$')
+  if ($match.Success) { $typstBase = $match.Groups[1].Value }
+}
+
 $base = $null
+$customBase = $false
 if ($args.Count -ge 1) {
   $base = [string]$args[0]
+  $customBase = $true
 }
 elseif ($env:TYPST_PACKAGE_PATH) {
   $base = $env:TYPST_PACKAGE_PATH
+  $customBase = $true
 }
-elseif (Get-Command typst -ErrorAction SilentlyContinue) {
-  $info = (& typst info 2>&1 | Out-String)
-  $match = [regex]::Match($info, '(?m)^\s*Package path\s+(.+?)\s*$')
-  if ($match.Success) { $base = $match.Groups[1].Value }
+elseif ($typstBase) {
+  $base = $typstBase
 }
 
 if (-not $base) {
@@ -86,5 +102,22 @@ else {
   New-Item -ItemType SymbolicLink -Path $target -Target $source | Out-Null
 }
 
-Write-Host "Linked successfully. Test with:"
-Write-Host "  cd '$source'; typst compile template/main.typ"
+Write-Host "Linked successfully."
+
+# A custom package root is only used by typst if TYPST_PACKAGE_PATH is set at
+# compile time. Say so instead of suggesting a test command that cannot work.
+$needsEnv = $false
+if ($customBase -and $typstBase -and
+    ([System.IO.Path]::GetFullPath($base) -ne [System.IO.Path]::GetFullPath($typstBase))) {
+  $needsEnv = $true
+  Write-Host "Warning: typst looks in $typstBase" -ForegroundColor Yellow
+  Write-Host "         Set TYPST_PACKAGE_PATH when compiling, or re-run this script without a path argument." -ForegroundColor Yellow
+}
+
+Write-Host "Test with:"
+if ($needsEnv) {
+  Write-Host "  cd '$source'; `$env:TYPST_PACKAGE_PATH = '$base'; typst compile template/main.typ"
+}
+else {
+  Write-Host "  cd '$source'; typst compile template/main.typ"
+}
