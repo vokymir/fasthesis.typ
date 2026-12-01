@@ -1,9 +1,190 @@
+# unofficial-fasthesis
 
+A Typst package that mirrors the [FASThesis](https://amos.fav.zcu.cz/FASThesis/)
+LaTeX class used by the Faculty of Applied Sciences (FAS) of the University of
+West Bohemia (UWB). It typesets Czech and English qualification theses with the
+official page geometry, colours, headings, and front matter, while attaching
+its styles to ordinary Typst syntax through `set` and `show` rules.
 
-some useful tools for later: https://github.com/typst/packages/blob/main/docs/tips.md#sparse-checkout-of-the-repository
+This is an **unofficial** package: it is neither maintained nor endorsed by
+FAS/UWB. Always check the current faculty requirements before submitting.
 
-fonts are not all-wonderful: https://github.com/typst/packages/blob/main/docs/resources.md
--> must be in project (or system) and compiler called with flag:
-`typst watch <filename> --font-path <font-dir>`
+## Quick start
 
-how to do _private_ functions: https://github.com/typst/packages/blob/main/docs/typst.md
+```typst
+#import "@preview/unofficial-fasthesis:0.1.0": thesis
+
+#show: thesis.with(
+  title: "My thesis title",
+  author: (
+    first: "Jan",
+    last: "Novák",
+    front-degrees: "Bc.",
+    behind-degrees: "",
+  ),
+  department: "kiv",
+  work-type: "bc",
+  language: "cs",
+  supervisor: "doc. Ing. Karel Jestřáb, Ph.D.",
+  date: datetime(day: 31, month: 12, year: 2026),
+  abstract: [Czech abstract...],
+  abstract-secondary: [English abstract...],
+  keywords: ("keyword one", "keyword two"),
+)
+
+= Introduction
+
+Write your thesis using normal Typst syntax: `=`, `==`, lists, figures,
+tables, equations, citations, and so on. The template styles them for you.
+```
+
+The `template/` directory contains a complete starter document. Run it with:
+
+```sh
+typst compile template/main.typ
+```
+
+## Show-rule approach
+
+`#show: thesis.with(...)` applies a single show rule to the whole document.
+Inside it the package:
+
+- sets A4 page geometry (37 mm left/right, 33 mm top, 40 mm bottom), 12 pt
+  body text, 1.1 line spacing, justified paragraphs, and Czech or English
+  hyphenation;
+- styles headings (levels 1–5), figures, tables, code blocks, lists, and
+  equations with the FAS visual identity;
+- generates the front matter pages in the order required by the work type;
+- switches front matter to roman page numbers `(i)`, `(ii)`, … and restarts
+  Arabic numbering at `1` for the main matter.
+
+You can still override any Typst setting *after* the show rule, e.g.
+`#set text(size: 11pt)` or `#set heading(numbering: "1.1")`.
+
+## Arguments
+
+All arguments are named and optional. The only positional argument is the
+document body, which is supplied automatically by `#show:`.
+
+| Argument | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `title` | str or content | `[Název práce]` / `[Thesis title]` | Thesis title |
+| `author` | dictionary or str | `[Autor]` | `first`, `last`, `front-degrees`, `behind-degrees`; a plain string is split into first and last name |
+| `department` | str | *none* (warning) | One of `kfy`, `kgm`, `kiv`, `kky`, `kma`, `kme` |
+| `work-type` | str | `"ba"` | Work type; LaTeX aliases are accepted (see below) |
+| `language` | str | `"cs"` | `"cs"`/`"czech"` or `"en"`/`"english"` |
+| `sex` | str | `"he"` | `"he"`/`"she"` (only affects Czech declaration wording) |
+| `mode` | str | `"pdf"` | `"pdf"` (colour + background), `"prn"` (black only), `"nobggfx"` (colour, no background) |
+| `two-sided` | bool | `true` | Mirror running heads/footers for even and odd pages |
+| `bibliography-style` | str | `"iso690alph"` | `iso690alph`, `iso690auyr`, `iso690numb`, `ftalph` |
+| `font` | str, array, or dictionary | see *Fonts* | Override body, heading, or monospace font |
+| `supervisor` | str | `neuveden.` / `not specified.` | Supervisor name |
+| `date` | datetime | today | Date used on title pages and declaration |
+| `abstract` | content | none | Abstract in the thesis language |
+| `abstract-secondary` | content | none | Abstract in the other language |
+| `abstract-secondary-label` | str | `Abstract` / `Abstrakt` | Custom heading for the secondary abstract |
+| `keywords` | array or comma-separated str | `()` | Keywords rendered as `a • b • c` |
+| `acknowledgement` | content | none | Acknowledgement text |
+| `aux-declaration` | content | none | Extra paragraph in the author declaration (e.g. AI-use statement) |
+| `aux-frontmatter` | content | none | Extra front matter page inserted after the standard ones |
+| `work-type-spec` | str | type label | Custom type text, required for `work-type: "oth"` |
+| `show-bastard` | bool | `true` | Show the black-and-white half-title page |
+| `show-copyright` | bool | `true` | Show the copyright/citation page |
+| `trademark` | bool | `true` | Append the trademark disclaimer to the declaration |
+| `assignment-front`, `assignment-back` | path | none | Paths to the two assignment PDF pages (only for `ba`/`ma`) |
+| `show-background` | bool | `true` | Use the department background on the colour title page |
+
+Unknown or missing values never abort compilation. They fall back to a safe
+default and produce a visible *Template warnings* box in the document.
+
+### Work types
+
+| Value | Meaning | Aliases |
+| --- | --- | --- |
+| `sem` | Seminar work | — |
+| `ba` | Bachelor's thesis | `bc` |
+| `bpr` | Bachelor's project | — |
+| `ma` | Master's thesis | `mgr`, `ing` |
+| `rig` | Doctoral dissertation thesis proposal | `ddt` |
+| `phd` | Doctoral dissertation | — |
+| `hab` | Habilitation thesis | — |
+| `oth` | Other (set `work-type-spec`) | — |
+
+`ba` and `ma` include the two assignment pages. `sem` and `oth` omit the
+declaration, abstract, acknowledgement, and assignment pages.
+
+### Departments
+
+| Code | Czech name | English name |
+| --- | --- | --- |
+| `kfy` | Katedra fyziky | Department of Physics |
+| `kgm` | Katedra geomatiky | Department of Geomatics |
+| `kiv` | Katedra informatiky a výpočetní techniky | Department of Computer Science and Engineering |
+| `kky` | Katedra kybernetiky | Department of Cybernetics |
+| `kma` | Katedra matematiky | Department of Mathematics |
+| `kme` | Katedra mechaniky | Department of Mechanics |
+
+There is intentionally no default department. Set `department:` explicitly to
+avoid a warning and to get the correct logo and background.
+
+## Fonts
+
+The original class uses the commercial **GT America** family, which cannot be
+redistributed in a Typst package. The package therefore uses font priority lists:
+
+- **Body:** `Cochineal`, `New Computer Modern`, `Libertinus Serif`
+- **Headings:** `GTAmerica`, `Inter`, `Arial`
+- **Monospace:** `GT America Mono`, `DejaVu Sans Mono`
+
+If GT America is installed on your system it is used automatically. Otherwise
+the free fallbacks apply. You can replace any of the three groups:
+
+```typst
+#show: thesis.with(
+  font: (
+    body: "Libertinus Serif",
+    heading: "Inter",
+    mono: "DejaVu Sans Mono",
+  ),
+  // ...
+)
+```
+
+A single string or array sets all three groups to the same font(s).
+
+## What is mirrored
+
+- All LaTeX class options and their aliases (as arguments above).
+- Czech/English wording for every auto-generated string (university, faculty,
+  departments, type labels, supervisor, declaration, abstract, keywords,
+  acknowledgement, lists, and the citation record).
+- Colour and print modes, including black-only logos in print mode.
+- Title page, half-title page, copyright/citation page, assignment placeholders,
+  declaration with gendered Czech wording, abstracts, keywords, and
+  acknowledgement.
+- Typography: heading sizes and colours, numbered chapter boxes, golden-ratio
+  running-head rule, outer page numbers, booktabs-style tables, figure captions
+  above tables and below images, and styled raw/code blocks.
+- Page numbering: roman in parentheses for front matter, Arabic from `1` for
+  the main matter.
+
+## Out of scope
+
+- The separate physical **hard-cover sheet** from `cover.tex` (476 × 341 mm
+  with spine) is not generated. Prepare cover sheets separately.
+- Assignment PDFs must be supplied by you via `assignment-front` and
+  `assignment-back`; no PDFs are bundled with the package.
+- PDF/A-2b output is not enforced; use Typst's own PDF export settings if your
+  faculty requires archiving metadata.
+
+## Development
+
+The package entrypoint is `src/lib.typ`; implementation lives in `src/defs.typ`,
+`src/labels.typ`, `src/styles.typ`, and `src/frontmatter.typ`. The `auto/link.sh`
+script links the repository into your local Typst package directory under
+`preview/unofficial-fasthesis:0.1.0` for testing.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Faculty logos and backgrounds remain the property
+of the University of West Bohemia and are included for template use only.
