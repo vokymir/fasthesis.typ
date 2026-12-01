@@ -196,8 +196,8 @@ the list of listings:
 ```
 
 The package also exposes small semantic helpers from the original class:
-`#important[...]` for a highlighted note, `#term[...]`, `#filename[...]` and
-`#command[...]` for inline text.
+`#important[...]` for a highlighted note with coloured side bars, `#term[...]`,
+`#filename[...]` and `#command[...]` for inline text.
 
 ## Fonts
 

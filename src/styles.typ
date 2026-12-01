@@ -8,19 +8,39 @@
 
 #let _last-or-none(values) = if values.len() == 0 { none } else { values.last() }
 
+#let _heading-number(it) = context {
+  if it.numbering == none or it.location() == none {
+    ""
+  } else {
+    numbering(it.numbering, ..counter(heading).at(it.location()))
+  }
+}
+
 #let _header(data) = context {
   let page-no = counter(page).get().first()
   let odd = calc.rem(page-no, 2) == 1
-  let marks = query(selector(heading).before(here())).filter(h => h.numbering != none)
+  // Chapter opening pages use the plain page style in the LaTeX class.
+  let chapter-on-page = query(selector(heading).after(here())).any(h =>
+    h.level == 1 and counter(page).at(h.location()).first() == page-no
+  )
+  if chapter-on-page { return none }
+  // Numbered headings and chapter-like unnumbered headings become page marks.
+  // Front matter headings are level 2/3 and are never numbered, so they stay out.
+  let marks = query(selector(heading).before(here())).filter(h =>
+    h.numbering != none or h.level == 1
+  )
   let selected = if data.two-sided and not odd {
     _last-or-none(marks.filter(h => h.level == 1))
   } else {
-    _last-or-none(marks.filter(h => h.level >= 2))
+    _last-or-none(marks.filter(h => h.level >= 2 or (h.level == 1 and h.numbering == none)))
   }
   let align-right = if data.two-sided { odd } else { true }
   align(if align-right { right } else { left })[
     #set text(size: 8pt, style: "italic", font: data.fonts.heading)
-    #if selected != none [#selected.body]
+    #if selected != none [
+      #if selected.numbering != none [#_heading-number(selected) ]
+      #selected.body
+    ]
     #line(length: 61.8%, stroke: (if data.mode == "prn" { 1pt } else { 3pt }) + accent(data))
   ]
 }
@@ -34,20 +54,14 @@
   ]
 }
 
-#let _heading-number(it) = context {
-  if it.numbering == none or it.location() == none {
-    ""
-  } else {
-    numbering(it.numbering, ..counter(heading).at(it.location()))
-  }
-}
-
 #let _subheading(it, size, data) = context {
   let num = _heading-number(it)
-  block(above: 1.2em, below: 0.5em)[
+  block(above: 1.2em, below: 1.5em)[
+    #set par(justify: false)
     #grid(
       columns: (auto, 1fr),
-      gutter: 0.5em,
+      gutter: 0.618em,
+      align: horizon,
       [#text(size: size, fill: accent(data), font: data.fonts.heading)[#num]],
       [#text(size: size, weight: "bold", fill: accent(data), font: data.fonts.heading)[#it.body]],
     )
@@ -73,32 +87,42 @@
 
   show heading.where(level: 1): it => context {
     let num = _heading-number(it)
-    // Chapters (and unnumbered chapter-like matter) always open a new page.
+    // Chapters (and chapter-like contents lists) open a new page and start
+    // below the top margin, as in the memoir-based LaTeX class.
     pagebreak(weak: true)
-    block(above: 1.6em, below: 1em)[
-      #if it.numbering == none [
+    v(3.15em)
+    set par(justify: false)
+    if it.numbering == none {
+      // Without the number box the block is shorter; keep the title on the
+      // same baseline as a numbered chapter.
+      v(1em)
+      block(above: 0pt, below: 1.5em)[
         #text(size: 30pt, weight: "bold", fill: accent(data), font: data.fonts.heading)[#it.body]
-      ] else [
+      ]
+    } else {
+      block(above: 0pt, below: 1.5em)[
         #grid(
-          columns: (19mm, 1fr),
-          gutter: 0.7em,
-          [#box(width: 19mm, fill: accent(data), inset: 2pt)[
-              #align(center + horizon)[#text(size: 38pt, fill: white, font: data.fonts.heading, weight: "bold")[#num]]
-            ]],
+          columns: (auto, 1fr, auto),
+          gutter: 1em,
+          align: horizon,
           [#text(size: 30pt, weight: "bold", fill: accent(data), font: data.fonts.heading)[#it.body]],
+          [#line(length: 100%, stroke: (if data.mode == "prn" { 1pt } else { 2pt }) + accent(data))],
+          [#box(width: 27mm, inset: 4mm, fill: accent(data))[
+              #align(center + horizon)[#move(dy: 8pt)[#text(size: 52pt, fill: white, font: data.fonts.heading, weight: "bold")[#num]]]
+            ]],
         )
       ]
-      #v(3pt)
-      #line(length: 100%, stroke: (if data.mode == "prn" { 1pt } else { 2pt }) + accent(data))
-    ]
+    }
+    v(1.6em)
   }
   show heading.where(level: 2): it => _subheading(it, 21pt, data)
   show heading.where(level: 3): it => _subheading(it, 17pt, data)
   show heading.where(level: 4): it => _subheading(it, 14pt, data)
-  show heading.where(level: 5): it => context {
-    let num = _heading-number(it)
-    [#text(size: 11pt, weight: "bold", fill: accent(data), font: data.fonts.heading)[#num #it.body.] #h(0.5em)]
-  }
+  // The class implements \paragraph as a bold inline title followed by a dot.
+  show heading.where(level: 5): it => [
+    #set text(size: 12pt, font: data.fonts.heading, fill: accent(data))
+    #strong(it.body)#text(fill: accent(data))[.] #h(1em)
+  ]
 
   show math.equation: set block(breakable: true)
   set math.equation(numbering: "(1.1)")

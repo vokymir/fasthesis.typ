@@ -173,6 +173,8 @@
   // set/show rules declared in a helper only affect content inside that helper.
   set page(numbering: "1")
   lists.set-language(lang)
+  helpers.set-mode(render-mode)
+  helpers.set-mono-font(fonts.mono)
   styles.apply(data)[
     #counter(page).update(1)
     // Front matter headings are unnumbered but still step the heading counter.
