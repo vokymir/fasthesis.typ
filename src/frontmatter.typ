@@ -15,6 +15,15 @@
 // Full author name without academic degrees.
 #let author-name(data) = data.author.first + " " + data.author.last
 
+// Author name with the degrees that the LaTeX class prints on the half-title
+// and in the citation record.
+#let author-full(data) = {
+  let a = data.author
+  let front = if a.front-degrees != "" { a.front-degrees + " " } else { "" }
+  let behind = if a.behind-degrees != "" { ", " + a.behind-degrees } else { "" }
+  front + a.first + " " + a.last + behind
+}
+
 // Department logo, optionally forced to the black variant.
 #let logo(data, black: false) = {
   if data.department == none {
@@ -50,21 +59,21 @@
 }
 
 // Front-matter section title (21 pt, bold, accent colour).
-#let section-title(data, body) = block(above: 1.2em, below: 1.5em)[
+#let section-title(data, body) = block(above: 1.2em, below: 2.4em)[
   #set par(justify: false)
   #text(size: 21pt, weight: "bold", fill: accent-color(data), font: data.fonts.heading)[#body]
 ]
 
 // Front-matter subsection title used for the keywords line.
-#let subsection-title(data, body) = block(above: 1.2em, below: 1.5em)[
+#let subsection-title(data, body) = block(above: 1.2em, below: 2.4em)[
   #set par(justify: false)
   #text(size: 17pt, weight: "bold", fill: accent-color(data), font: data.fonts.heading)[#body]
 ]
 
 // Colour title page with the department background and logo. The geometry
 // follows the LaTeX class: the title band ends two thirds down the page, the
-// band is 2.6 times the height of its content, the type label sits above it,
-// the place and year sit 77 mm below the band, and the logo is at the top left.
+// type label sits just above it, the title block is centred in the band, the
+// place and year sit 77 mm below the band, and the logo is at the top left.
 #let title-page(data) = {
   let t = strings(data)
   page(
@@ -79,66 +88,94 @@
       let title-matter = block(width: 136mm)[
         #set text(fill: white)
         #text(size: 28pt, weight: "bold")[#data.title] \
-        #v(0.35em)
+        #v(18pt)
         #text(size: 21pt)[#author-name(data)]
       ]
       let title-height = measure(title-matter).height
+      // The class draws a band of 2.6 times the title box height. A parbox is
+      // centred on its reference line, so that height is half the visible box.
       let band-height = 1.3 * title-height
       let band-top = 0.666 * 297mm - band-height
       place(top + left, dy: band-top)[
         #box(width: 210mm, height: band-height, fill: band-color(data))
       ]
-      place(top + left, dx: 37mm, dy: band-top + 0.15 * title-height)[#title-matter]
+      place(top + left, dx: 37mm, dy: band-top + (band-height - title-height) / 2)[#title-matter]
       let type-label = text(size: 25pt, weight: "bold", fill: band-color(data))[#type-text(data)]
-      place(top + left, dx: 37mm, dy: band-top - measure(type-label).height - 6mm)[#type-label]
-      place(top + left, dx: 37mm, dy: 273mm)[
-        #text(size: 12pt, fill: band-color(data))[#upper(t.place) #data.date.year]
+      place(
+        top + left,
+        dx: 37mm,
+        dy: band-top - 1.8 * 14.4pt - measure(type-label).height / 2,
+      )[#type-label]
+      place(top + left, dx: 37mm, dy: 0.666 * 297mm + 77mm)[
+        #text(size: 12pt, weight: "bold", fill: band-color(data))[#upper(t.place) #data.date.year]
       ]
       place(top + left, dx: 37mm, dy: 31.6mm)[#logo(data)]
     }
   ]
 }
 
-// Black-and-white half-title page.
+// Black-and-white half-title page. It repeats the title-page geometry without
+// the colour band and adds the supervisor block below the title.
 #let bastard-title(data) = {
   let t = strings(data)
   page(
     paper: "a4",
-    margin: (x: 37mm, top: 33mm, bottom: 40mm),
+    margin: 0mm,
     numbering: none,
     footer: none,
   )[
-    #warning-block(data)
     #set text(font: data.fonts.heading)
-    #block[
-      #text(size: 25pt, weight: "bold")[#type-text(data)] \
-      #v(0.4em)
-      #text(size: 28pt, weight: "bold")[#data.title] \
-      #v(0.6em)
-      #text(size: 16pt)[
-        #if data.author.front-degrees != "" [#data.author.front-degrees ]
-        #author-name(data)
-        #if data.author.behind-degrees != "" [, #data.author.behind-degrees]
+    #context {
+      if data.warnings.len() > 0 {
+        place(top + left, dx: 37mm, dy: 20mm)[#block(width: 136mm)[#warning-block(data)]]
+      }
+      let title-matter = block(width: 136mm)[
+        #text(size: 28pt, weight: "bold")[#data.title] \
+        #v(18pt)
+        #text(size: 21pt)[#author-full(data)]
       ]
-      #if data.work-type not in ("sem", "hab", "oth") [
-        #v(1em)
-        #text(size: 14pt)[*#data.supervisor-label*] \
-        #v(0.14em)
-        #text(size: 14pt)[#data.supervisor]
+      let title-height = measure(title-matter).height
+      let band-height = 1.3 * title-height
+      let band-top = 0.666 * 297mm - band-height
+      place(top + left, dx: 37mm, dy: band-top + (band-height - title-height) / 2)[#title-matter]
+      let type-label = text(size: 25pt, weight: "bold")[#type-text(data)]
+      place(
+        top + left,
+        dx: 37mm,
+        dy: band-top - 1.8 * 14.4pt - measure(type-label).height / 2,
+      )[#type-label]
+      if data.work-type not in ("sem", "hab", "oth") {
+        let supervisor-block = block(width: 136mm)[
+          #set par(justify: false)
+          #text(size: 14pt, weight: "bold")[#data.supervisor-label] \
+          #v(0.14em)
+          #text(size: 14pt)[#data.supervisor]
+        ]
+        place(
+          top + left,
+          dx: 37mm,
+          dy: 0.666 * 297mm + 33mm - measure(supervisor-block).height / 2,
+        )[#supervisor-block]
+      }
+      place(top + left, dx: 37mm, dy: 0.666 * 297mm + 77mm)[
+        #text(size: 12pt, weight: "bold")[#upper(t.place) #data.date.year]
       ]
-      #v(1.5em)
-      #text(size: 12pt)[#upper(t.place) #data.date.year]
-    ]
-    #place(bottom + right)[#logo(data, black: true)]
+      place(top + left, dx: 37mm, dy: 31.6mm)[#logo(data, black: true)]
+    }
   ]
 }
 
-// Citation record printed on the copyright page.
+// Citation record printed on the copyright page. The supervisor is part of
+// the same paragraph, exactly as in the LaTeX class.
 #let citation-record(data) = {
   let t = strings(data)
   let typ = type-text(data)
   let dept = if data.department != none { t.departments.at(data.department) } else { "" }
-  [#upper(data.author.last), #data.author.first. *#data.title*. #t.place, #data.date.year. #typ. #t.university, #t.faculty, #dept.]
+  let supervisor = if data.work-type not in ("sem", "hab", "oth") {
+    let dot = if not str(data.supervisor).ends-with(".") { "." } else { "" }
+    " " + data.supervisor-label + " " + data.supervisor + dot
+  } else { "" }
+  [#upper(data.author.last), #data.author.first. #emph[#data.title]. #t.place, #data.date.year. #typ. #t.university, #t.faculty, #dept.#supervisor]
 }
 
 // Copyright and citation page.
@@ -151,22 +188,18 @@
     footer: none,
   )[
     #if not data.show-bastard [#warning-block(data)]
-    #v(0.48 * 297mm)
-    #set text(size: 11pt)
+    // The class starts the notice at half the text height.
+    #v(0.5 * (297mm - 33mm - 40mm) + 2mm)
     #if data.language == "cs" [
       © #author-name(data), #data.date.year \
     ] else [
       © #data.date.year #author-name(data) \
     ]
-    #v(0.6em)
+    #v(16pt)
     #t.copyright-disclaimer
-    #v(1.2em)
-    #text(weight: "bold")[#t.citation-label]
+    #v(35pt)
+    #text(weight: "bold")[#t.citation-label] \
     #citation-record(data)
-    #if data.work-type not in ("sem", "hab", "oth") [
-      #v(0.5em)
-      #data.supervisor-label #data.supervisor
-    ]
   ]
 }
 
@@ -180,23 +213,28 @@
   if src != none and type(src) in (str, path) {
     panic("assignment-front/assignment-back must be content created in your document, e.g. image(\"zadani.pdf\", page: 1)")
   }
-  page(
-    paper: "a4",
-    margin: 0mm,
-    numbering: none,
-    footer: none,
-  )[
-    #if src != none {
-      show image: set image(width: 100%, height: 100%, fit: "contain")
-      src
-    } else {
-      box(width: 100%, height: 100%)[
-        #place(top + left, dx: 25mm, dy: 148mm)[
-          #text(size: 11pt)[#fallback]
-        ]
-      ]
-    }
-  ]
+  if src != none {
+    page(
+      paper: "a4",
+      margin: 0mm,
+      numbering: none,
+      footer: none,
+    )[
+      #show image: set image(width: 100%, height: 100%, fit: "contain")
+      #src
+    ]
+  } else {
+    page(
+      paper: "a4",
+      margin: (x: 37mm, top: 33mm, bottom: 40mm),
+      numbering: none,
+      footer: none,
+    )[
+      #set par(justify: false)
+      #v(0.5 * (297mm - 33mm - 40mm))
+      #text(size: 12pt)[#fallback]
+    ]
+  }
 }
 
 // Author declaration with gendered Czech wording and signature line.
@@ -208,6 +246,7 @@
     margin: (x: 37mm, top: 33mm, bottom: 40mm),
     numbering: "(i)",
     footer: roman-footer(data),
+    footer-descent: 25%,
   )[
     #section-title(data, t.at("declaration-label"))
     #if data.language == "cs" [
@@ -223,7 +262,7 @@
     ]
     #v(2em)
     #t.at("signature-place")#if data.language == "en" [,] #t.at("signature-prefix") #data.date.day#if data.language == "cs" [.] #data.date.month #data.date.year
-    #v(1.5em)
+    #v(7.3em)
     #align(right)[
       #box(width: 75mm)[
         #line(length: 100%, stroke: (thickness: 0.5pt, dash: "dotted"))
@@ -231,8 +270,16 @@
       ]
     ]
     #if data.trademark [
-      #v(60mm)
-      #text(size: 9pt)[#t.trademark]
+      // The class leaves 92 mm below the signature (55 mm when an extra
+      // declaration paragraph is present). Clamp the gap so the statement
+      // always stays on the declaration page.
+      #context {
+        let remaining = 297mm - 40mm - here().position().y
+          - measure(block(width: 136mm)[#t.trademark]).height
+        let wanted = if data.aux-declaration != none { 55mm } else { 92mm }
+        v(calc.max(0pt, calc.min(wanted, remaining)))
+      }
+      #t.trademark
     ]
   ]
 }
@@ -255,13 +302,14 @@
     margin: (x: 37mm, top: 33mm, bottom: 40mm),
     numbering: "(i)",
     footer: roman-footer(data),
+    footer-descent: 25%,
   )[
     #section-title(data, t.at("abstract-primary"))
     #primary
-    #v(2.5em)
+    #v(3.5em)
     #section-title(data, data.at("abstract-secondary-label"))
     #secondary
-    #v(2.5em)
+    #v(3.5em)
     #subsection-title(data, t.keywords)
     #if data.keywords.len() > 0 {
       data.keywords.join(" • ")
@@ -279,6 +327,7 @@
     margin: (x: 37mm, top: 33mm, bottom: 40mm),
     numbering: "(i)",
     footer: roman-footer(data),
+    footer-descent: 25%,
   )[
     #section-title(data, t.acknowledgement)
     #data.acknowledgement
@@ -293,6 +342,7 @@
     margin: (x: 37mm, top: 33mm, bottom: 40mm),
     numbering: "(i)",
     footer: roman-footer(data),
+    footer-descent: 25%,
   )[#data.aux-frontmatter]
 }
 
