@@ -31,8 +31,17 @@ Typst package. `AGENTS_GENERAL.md` still applies.
 - [ ] Install `typst-package-check`, run it, and fix every finding.
 - [ ] Re-verify table, figure, heading, and list fidelity against the LaTeX
       class, including long-table page breaks.
+- [ ] Add bibliography to the template by default (togglable, like listings).
+- [ ] Add #unnumbered-chapter() which is for example "Předmluva". Just an alias
+  for #heading(...)
 - [ ] Expand `template/main.typ` to demonstrate short and long tables, large
-      images, all list types, multiple listings, equations, and appendices.
+      images, all list types, multiple listings, equations, and appendices,
+      multiple bibliographics etc - it could be exactly the same (or almost) as
+      the original `manual.tex`.
+- [ ] Add short but descriptive comments for all functions. Add a functions
+  #info() which prints help to the PDF - but it has the same info in it comment.
+  It should print all types of works (bc, ing, paper, ...) and how to use it,
+  what is available (and a little bit of typst explanation in it also).
 - [ ] Recompile the expanded template, inspect the PDF, and update docs.
 
 ## Implemented fixes (LaTeX class vs. package)
