@@ -163,11 +163,16 @@
   ]
 }
 
-// Placeholder or supplied PDF page for the official assignment.
+// Placeholder or supplied assignment page. The page must be passed as content
+// (for example `image("zadani.pdf", page: 1)`) because Typst resolves a path
+// inside this package against the package directory, not the user's project.
 #let assignment-page(data, front: true) = {
   let t = strings(data)
   let src = if front { data.assignment-front } else { data.assignment-back }
   let fallback = if front { t.assignment-front } else { t.assignment-back }
+  if src != none and type(src) in (str, path) {
+    panic("assignment-front/assignment-back must be content created in your document, e.g. image(\"zadani.pdf\", page: 1)")
+  }
   page(
     paper: "a4",
     margin: 0mm,
@@ -175,7 +180,8 @@
     footer: none,
   )[
     #if src != none {
-      image(src, width: 210mm, height: 297mm, fit: "contain", page: if front { 1 } else { 2 })
+      show image: set image(width: 100%, height: 100%, fit: "contain")
+      src
     } else {
       box(width: 100%, height: 100%)[
         #place(top + left, dx: 25mm, dy: 148mm)[

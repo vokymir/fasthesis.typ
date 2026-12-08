@@ -47,6 +47,9 @@ Typst package. `AGENTS_GENERAL.md` still applies.
       fonts; missing user-selected fonts still produce Typst font warnings.
 - [x] Use idiomatic, compiler-level Typst (`set`/`show`, `context`, `state`).
 - [x] Remove duplicated declarations and reuse shared helpers.
+- [x] Give figures, tables, and listings independent per-chapter sequences, as
+      memoir does, including the appendix restart.
+- [x] Accept the two assignment pages as content made in the user's document.
 - [x] Recompile the expanded template, inspect the PDF, and update docs.
 
 ## Implemented fixes (LaTeX class vs. package)
@@ -95,11 +98,18 @@ Publishing:
 - Long tables break across pages and repeat their header row.
 - Figure, table, and listing numbers in the body and in the back-matter lists
   agree (`4.1`, `4.2`, `2.1`, `5.2`, …), including figures inside appendices.
+  Each kind keeps its own per-chapter sequence; the appendix restarts at
+  `A.1` even though its heading counter also starts at 1.
 - Equation numbering checked as `(1.1)`, `(1.2)`, `(2.1)`, `(A.1)`.
 - Front matter gating checked: non-`ba`/`ma` types contain no declaration,
   abstract, acknowledgement, or assignment pages.
-- `typst-package-check` v0.4.6 (`check .`) reports no diagnostics. v0.7.0 and
-  v0.6.0 panic on Windows on backslashes in paths; this is an upstream issue.
+- Assignment pages supplied as `image(..., page: n)` content are placed full
+  page without page numbers; passing a path panics with an explanatory message.
+- `typst-package-check` v0.4.6 (`check .`) reports no diagnostics. It is
+  installed from the `v0.4.6` git tag with
+  `cargo install --git https://github.com/typst/package-check.git --tag v0.4.6 --locked`.
+  v0.7.0 and v0.6.0 panic on Windows on backslashes in paths; this is an
+  upstream issue.
 
 ## Remaining risks
 
@@ -121,7 +131,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File auto\link.ps1
 # Compile the starter document
 typst compile template/main.typ
 
-# Optional package validation, if available
-# (v0.4.6 on Windows; v0.7.0/v0.6.0 panic on backslash paths)
+# Package validation (installed v0.4.6 on Windows;
+# v0.7.0/v0.6.0 panic on backslash paths)
 typst-package-check check .
 ```

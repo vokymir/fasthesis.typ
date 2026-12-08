@@ -16,6 +16,8 @@
 
 // Set up the whole qualification thesis. Ordinary Typst syntax in `body` is
 // styled by the package; see README.md for the full argument reference.
+// Pass assignment pages as content made in your document, for example
+// `assignment-front: image("zadani.pdf", page: 1)`.
 #let thesis(
   title: none,
   author: none,

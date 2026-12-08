@@ -93,7 +93,7 @@ document body, which is supplied automatically by `#show:`.
 | `show-bastard` | bool | `true` | Show the black-and-white half-title page |
 | `show-copyright` | bool | `true` | Show the copyright/citation page |
 | `trademark` | bool | `true` | Append the trademark disclaimer to the declaration |
-| `assignment-front`, `assignment-back` | path | none | Paths to the two assignment PDF pages (only for `ba`/`ma`) |
+| `assignment-front`, `assignment-back` | content | none | Assignment pages, e.g. `image("zadani.pdf", page: 1)` (only for `ba`/`ma`) |
 | `show-background` | bool | `true` | Use the department background on the colour title page |
 | `table-of-contents` | bool | `true` | Generate the contents page before the body |
 | `list-of-figures` | bool | `true` | Generate the list of figures after the bibliography |
@@ -288,8 +288,10 @@ A single string or array sets all three groups to the same font(s).
 
 - The separate physical **hard-cover sheet** from `cover.tex` (476 × 341 mm
   with spine) is not generated. Prepare cover sheets separately.
-- Assignment PDFs must be supplied by you via `assignment-front` and
-  `assignment-back`; no PDFs are bundled with the package.
+- Assignment pages must be supplied by you as content via `assignment-front`
+  and `assignment-back`; no PDFs are bundled with the package. Use
+  `image("zadani.pdf", page: 1)` and `image("zadani.pdf", page: 2)` so the
+  paths resolve in your own document rather than in the package directory.
 - PDF/A-2b output is not enforced; use Typst's own PDF export settings if your
   faculty requires archiving metadata.
 

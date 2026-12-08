@@ -20,11 +20,14 @@
   }
 }
 
-// Memoir numbers figures, tables, and equations per chapter (or appendix).
-// The original element is queried by its own counter so the chapter number is
-// correct inside the back-matter lists too, where `here()` points at the list.
+// Memoir numbers figures, tables, and listings per chapter (or appendix), while
+// Typst counts each kind globally. `n` is the position within the kind, so the
+// target identifies the chapter and the ordinal is counted again per chapter.
+// The element is queried by its counter (not located with `here()`) so the
+// number stays correct inside the back-matter lists, where `here()` points at
+// the list itself.
 #let _figure-number(n, kind: image) = context {
-  let elements = query(figure.where(kind: kind))
+  let elements = query(figure.where(kind: kind)).filter(figure => figure.numbering != none)
   let target = elements.at(n - 1, default: none)
   let target-page = if target == none { here().page() } else { target.location().page() }
   let chapter = if target == none {
@@ -33,10 +36,28 @@
     counter(heading).at(target.location()).first()
   }
   let start = appendix-start-page.get()
-  if start != none and target-page >= start {
-    numbering("A.1", chapter, n)
+  let in-appendix = start != none and target-page >= start
+  // Appendix chapters restart the heading counter, so chapter 1 appears both
+  // before and inside the appendix. The appendix start page separates them.
+  let same-part(location) = if start == none {
+    true
+  } else if in-appendix {
+    location.page() >= start
   } else {
-    numbering("1.1", chapter, n)
+    location.page() < start
+  }
+  let index = if target == none {
+    n
+  } else {
+    elements.slice(0, n).filter(figure =>
+      same-part(figure.location())
+      and counter(heading).at(figure.location()).first() == chapter
+    ).len()
+  }
+  if in-appendix {
+    numbering("A.1", chapter, index)
+  } else {
+    numbering("1.1", chapter, index)
   }
 }
 
