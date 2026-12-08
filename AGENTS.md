@@ -42,6 +42,17 @@ Typst package. `AGENTS_GENERAL.md` still applies.
   #info() which prints help to the PDF - but it has the same info in it comment.
   It should print all types of works (bc, ing, paper, ...) and how to use it,
   what is available (and a little bit of typst explanation in it also).
+- [ ] Internally, use explicit naming of variables - for example modes nobggfx
+  is just what? :) The input variables should be the same as in latex template,
+  but the developer (me) wants to understand it.
+- [ ] It should be possible to EASILY add new language - so the definitions
+  mustn't be sprinkled throughout things, but centrally on one place and someone
+  should be able to just add say `es = ( months = (...), default = (...))` and
+  so on.
+- [ ] There mustn't be any error nor warning in the typst template. Use
+  defensive programming.
+- [ ] Use compiler-level typst - the idiomatic and intended use.
+- [ ] Don't re-declare things.
 - [ ] Recompile the expanded template, inspect the PDF, and update docs.
 
 ## Implemented fixes (LaTeX class vs. package)
