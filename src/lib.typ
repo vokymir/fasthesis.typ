@@ -192,7 +192,9 @@
 // and the heading styles already attached by thesis keep applying.
 #let appendix(body) = {
   set heading(numbering: "A.1.1.1.1")
+  set math.equation(numbering: styles.equation-numbering(letter: true))
   counter(heading).update(0)
+  counter(math.equation).update(0)
   pagebreak(weak: true)
   body
 }

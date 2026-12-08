@@ -36,11 +36,32 @@
 
 #let warning-block(data) = warning-box(data.warnings)
 
+#let roman-footer(data) = context {
+  let odd = calc.rem(counter(page).get().first(), 2) == 1
+  let side = if data.two-sided { if odd { right } else { left } } else { right }
+  align(side)[
+    #set text(size: 9pt, font: data.fonts.heading)
+    #counter(page).display("(i)")
+  ]
+}
+
+#let section-title(data, body) = block(above: 1.2em, below: 1.5em)[
+  #set par(justify: false)
+  #text(size: 21pt, weight: "bold", fill: accent(data), font: data.fonts.heading)[#body]
+]
+
+#let subsection-title(data, body) = block(above: 1.2em, below: 1.5em)[
+  #set par(justify: false)
+  #text(size: 17pt, weight: "bold", fill: accent(data), font: data.fonts.heading)[#body]
+]
+
 #let title-page(data) = {
   let t = strings(data)
   page(
     paper: "a4",
     margin: 0mm,
+    numbering: none,
+    footer: none,
     background: background(data),
   )[
     #set text(font: data.fonts.heading)
@@ -69,6 +90,8 @@
   page(
     paper: "a4",
     margin: (x: 37mm, top: 33mm, bottom: 40mm),
+    numbering: none,
+    footer: none,
   )[
     #warning-block(data)
     #set text(font: data.fonts.heading)
@@ -84,7 +107,9 @@
       ]
       #if data.work-type not in ("sem", "hab", "oth") [
         #v(1em)
-        #text(size: 14pt)[*#data.supervisor-label:* #data.supervisor]
+        #text(size: 14pt)[*#data.supervisor-label*] \
+        #v(0.14em)
+        #text(size: 14pt)[#data.supervisor]
       ]
       #v(1.5em)
       #text(size: 12pt)[#upper(t.place) #data.date.year]
@@ -105,6 +130,8 @@
   page(
     paper: "a4",
     margin: (x: 37mm, top: 33mm, bottom: 40mm),
+    numbering: none,
+    footer: none,
   )[
     #if not data.show-bastard [#warning-block(data)]
     #v(0.48 * 297mm)
@@ -121,7 +148,7 @@
     #citation-record(data)
     #if data.work-type not in ("sem", "hab", "oth") [
       #v(0.5em)
-      #data.supervisor-label: #data.supervisor
+      #data.supervisor-label #data.supervisor
     ]
   ]
 }
@@ -133,6 +160,8 @@
   page(
     paper: "a4",
     margin: 0mm,
+    numbering: none,
+    footer: none,
   )[
     #if src != none {
       image(src, width: 210mm, height: 297mm, fit: "contain", page: if front { 1 } else { 2 })
@@ -152,8 +181,10 @@
   page(
     paper: "a4",
     margin: (x: 37mm, top: 33mm, bottom: 40mm),
+    numbering: "(i)",
+    footer: roman-footer(data),
   )[
-    #heading(level: 2, numbering: none, outlined: false)[#t.at("declaration-label")]
+    #section-title(data, t.at("declaration-label"))
     #if data.lang == "cs" [
       #t.at("declaration-a") #t.determiner.at(data.work-type) #typ #t.wrote.at(data.sex) #t.at("declaration-b")
     ] else [
@@ -166,11 +197,13 @@
       #data.aux-declaration
     ]
     #v(2em)
+    #t.at("signature-place")#if data.lang == "en" [,] #t.at("signature-prefix") #data.date.day#if data.lang == "cs" [.] #data.date.month #data.date.year
+    #v(1.5em)
     #align(right)[
-      #t.place #t.at("signature-prefix") #data.date.day. #data.date.month #data.date.year \
-      #v(1.5em)
-      #line(length: 75mm) \
-      #align(center)[#author-name(data)]
+      #box(width: 75mm)[
+        #line(length: 100%, stroke: (thickness: 0.5pt, dash: "dotted"))
+        #align(center)[#author-name(data)]
+      ]
     ]
     #if data.trademark [
       #v(60mm)
@@ -181,25 +214,33 @@
 
 #let abstract-page(data) = {
   let t = strings(data)
+  let primary = if data.abstract-primary != none {
+    data.abstract-primary
+  } else {
+    text(style: "italic")[#t.at("abstract-missing")]
+  }
+  let secondary = if data.abstract-secondary != none {
+    data.abstract-secondary
+  } else {
+    text(style: "italic")[#t.at("abstract-missing-secondary")]
+  }
   page(
     paper: "a4",
     margin: (x: 37mm, top: 33mm, bottom: 40mm),
+    numbering: "(i)",
+    footer: roman-footer(data),
   )[
-    #if data.abstract-primary != none [
-      #heading(level: 2, numbering: none, outlined: false)[#t.at("abstract-primary")]
-      #data.abstract-primary
-      #v(2.5em)
-    ]
-    #if data.abstract-secondary != none [
-      #heading(level: 2, numbering: none, outlined: false)[#data.at("abstract-secondary-label")]
-      #data.abstract-secondary
-      #v(2.5em)
-    ]
-    #heading(level: 3, numbering: none, outlined: false)[#t.keywords]
+    #section-title(data, t.at("abstract-primary"))
+    #primary
+    #v(2.5em)
+    #section-title(data, data.at("abstract-secondary-label"))
+    #secondary
+    #v(2.5em)
+    #subsection-title(data, t.keywords)
     #if data.keywords.len() > 0 {
       data.keywords.join(" • ")
     } else {
-      t.at("keywords-missing")
+      text(style: "italic")[#t.at("keywords-missing")]
     }
   ]
 }
@@ -209,8 +250,10 @@
   page(
     paper: "a4",
     margin: (x: 37mm, top: 33mm, bottom: 40mm),
+    numbering: "(i)",
+    footer: roman-footer(data),
   )[
-    #heading(level: 2, numbering: none, outlined: false)[#t.acknowledgement]
+    #section-title(data, t.acknowledgement)
     #data.acknowledgement
     #v(3em)
   ]
@@ -220,6 +263,8 @@
   page(
     paper: "a4",
     margin: (x: 37mm, top: 33mm, bottom: 40mm),
+    numbering: "(i)",
+    footer: roman-footer(data),
   )[#data.aux-frontmatter]
 }
 
@@ -227,12 +272,17 @@
   page(
     paper: "a4",
     margin: (x: 37mm, top: 33mm, bottom: 40mm),
+    numbering: none,
+    footer: none,
   )[#warning-block(data)]
 }
 
 #let generate(data) = {
-  let has-declaration = data.work-type not in ("sem", "oth")
+  let has-declaration = data.work-type in ("ba", "ma")
   let has-assignment = data.work-type in ("ba", "ma")
+
+  set text(font: data.fonts.body, size: 12pt, lang: data.lang)
+  set par(justify: true, leading: 0.65em, spacing: 0.65em)
 
   if data.warnings.len() > 0 and not data.show-bastard and not data.show-copyright {
     warning-only-page(data)
@@ -246,6 +296,8 @@
     assignment-page(data, front: false)
   }
   if has-declaration {
+    // The class resets the page counter here, so the declaration is page (i).
+    counter(page).update(1)
     declaration-page(data)
     abstract-page(data)
     if data.acknowledgement != none { acknowledgement-page(data) }

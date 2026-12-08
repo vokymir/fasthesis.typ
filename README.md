@@ -117,8 +117,9 @@ default and produce a visible *Template warnings* box in the document.
 | `hab` | Habilitation thesis | — |
 | `oth` | Other (set `work-type-spec`) | — |
 
-`ba` and `ma` include the two assignment pages. `sem` and `oth` omit the
-declaration, abstract, acknowledgement, and assignment pages.
+Only `ba` and `ma` include the declaration, abstract, acknowledgement, and the
+two assignment pages. The other types (`sem`, `bpr`, `rig`, `phd`, `hab`, and
+`oth`) start the main matter directly after the title pages.
 
 ### Departments
 
@@ -201,8 +202,9 @@ The package also exposes small semantic helpers from the original class:
 
 ## Fonts
 
-The original class uses the commercial **GT America** family, which cannot be
-redistributed in a Typst package. The package therefore uses font priority lists:
+The original class uses the commercial **Cochineal** and **GT America** families,
+which cannot be redistributed in a Typst package. The package therefore uses
+font priority lists:
 
 - **Body:** `Cochineal`, `New Computer Modern`, `Libertinus Serif`
 - **Headings:** `GTAmerica`, `Inter`, `Arial`
@@ -226,7 +228,8 @@ A single string or array sets all three groups to the same font(s).
 
 ## What is mirrored
 
-- All LaTeX class options and their aliases (as arguments above).
+- The LaTeX class options that affect the document, with their aliases (work
+  type, language, department, print mode, fonts, and bibliography style).
 - Czech/English wording for every auto-generated string (university, faculty,
   departments, type labels, supervisor, declaration, abstract, keywords,
   acknowledgement, lists, and the citation record).
@@ -365,6 +368,7 @@ cmd /c rmdir "%APPDATA%\typst\packages\preview\unofficial-fasthesis\0.1.0"
 
 ```sh
 rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/typst/packages/preview/unofficial-fasthesis/0.1.0"
+```
 
 ## License
 

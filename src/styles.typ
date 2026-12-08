@@ -16,18 +16,28 @@
   }
 }
 
+// Memoir numbers equations per chapter (and per appendix letter).
+#let equation-numbering(letter: false) = equation => context {
+  numbering(
+    if letter { "(A.1)" } else { "(1.1)" },
+    counter(heading).at(here()).first(),
+    equation,
+  )
+}
+
 #let _header(data) = context {
   let page-no = counter(page).get().first()
   let odd = calc.rem(page-no, 2) == 1
-  // Chapter opening pages use the plain page style in the LaTeX class.
-  let chapter-on-page = query(selector(heading).after(here())).any(h =>
-    h.level == 1 and counter(page).at(h.location()).first() == page-no
-  )
-  if chapter-on-page { return none }
-  // Numbered headings and chapter-like unnumbered headings become page marks.
-  // Front matter headings are level 2/3 and are never numbered, so they stay out.
-  let marks = query(selector(heading).before(here())).filter(h =>
-    h.numbering != none or h.level == 1
+  let headings = query(selector(heading))
+  let page-of(heading) = counter(page).at(heading.location()).first()
+  // Chapter openings use the plain page style: number only, no running head.
+  if headings.any(h => h.level == 1 and page-of(h) == page-no) {
+    return none
+  }
+  // Running heads reflect the last mark on or before the current page, so a
+  // section starting at the top of the page already appears in its header.
+  let marks = headings.filter(h =>
+    page-of(h) <= page-no and (h.numbering != none or h.level == 1)
   )
   let selected = if data.two-sided and not odd {
     _last-or-none(marks.filter(h => h.level == 1))
@@ -58,13 +68,17 @@
   let num = _heading-number(it)
   block(above: 1.2em, below: 1.5em)[
     #set par(justify: false)
-    #grid(
-      columns: (auto, 1fr),
-      gutter: 0.618em,
-      align: horizon,
-      [#text(size: size, fill: accent(data), font: data.fonts.heading)[#num]],
-      [#text(size: size, weight: "bold", fill: accent(data), font: data.fonts.heading)[#it.body]],
-    )
+    #if num == "" [
+      #text(size: size, weight: "bold", fill: accent(data), font: data.fonts.heading)[#it.body]
+    ] else [
+      #grid(
+        columns: (auto, 1fr),
+        gutter: 0.618em,
+        align: horizon,
+        [#text(size: size, fill: accent(data), font: data.fonts.heading)[#num]],
+        [#text(size: size, weight: "bold", fill: accent(data), font: data.fonts.heading)[#it.body]],
+      )
+    ]
   ]
 }
 
@@ -85,35 +99,41 @@
   set par(justify: true, leading: 0.65em, spacing: 0.65em)
   set heading(numbering: "1.1.1.1.1")
 
-  show heading.where(level: 1): it => context {
-    let num = _heading-number(it)
-    // Chapters (and chapter-like contents lists) open a new page and start
-    // below the top margin, as in the memoir-based LaTeX class.
-    pagebreak(weak: true)
-    v(3.15em)
-    set par(justify: false)
-    if it.numbering == none {
-      // Without the number box the block is shorter; keep the title on the
-      // same baseline as a numbered chapter.
-      v(1em)
-      block(above: 0pt, below: 1.5em)[
-        #text(size: 30pt, weight: "bold", fill: accent(data), font: data.fonts.heading)[#it.body]
-      ]
-    } else {
-      block(above: 0pt, below: 1.5em)[
-        #grid(
-          columns: (auto, 1fr, auto),
-          gutter: 1em,
-          align: horizon,
-          [#text(size: 30pt, weight: "bold", fill: accent(data), font: data.fonts.heading)[#it.body]],
-          [#line(length: 100%, stroke: (if data.mode == "prn" { 1pt } else { 2pt }) + accent(data))],
-          [#box(width: 27mm, inset: 4mm, fill: accent(data))[
-              #align(center + horizon)[#move(dy: 8pt)[#text(size: 52pt, fill: white, font: data.fonts.heading, weight: "bold")[#num]]]
-            ]],
-        )
-      ]
+  show heading.where(level: 1): it => {
+    // Memoir resets equation numbers at each numbered chapter.
+    if it.numbering != none {
+      counter(math.equation).update(0)
     }
-    v(1.6em)
+    context {
+      let num = _heading-number(it)
+      // Chapters (and chapter-like contents lists) open a new page and start
+      // below the top margin, as in the memoir-based LaTeX class.
+      pagebreak(weak: true)
+      v(3.15em)
+      set par(justify: false)
+      if it.numbering == none {
+        // Without the number box the block is shorter; keep the title on the
+        // same baseline as a numbered chapter.
+        v(1em)
+        block(above: 0pt, below: 1.5em)[
+          #text(size: 30pt, weight: "bold", fill: accent(data), font: data.fonts.heading)[#it.body]
+        ]
+      } else {
+        block(above: 0pt, below: 1.5em)[
+          #grid(
+            columns: (auto, 1fr, auto),
+            gutter: 1em,
+            align: horizon,
+            [#text(size: 30pt, weight: "bold", fill: accent(data), font: data.fonts.heading)[#it.body]],
+            [#line(length: 100%, stroke: (if data.mode == "prn" { 1pt } else { 2pt }) + accent(data))],
+            [#box(width: 27mm, inset: 4mm, fill: accent(data))[
+                #align(center + horizon)[#move(dy: 8pt)[#text(size: 52pt, fill: white, font: data.fonts.heading, weight: "bold")[#num]]]
+              ]],
+          )
+        ]
+      }
+      v(1.6em)
+    }
   }
   show heading.where(level: 2): it => _subheading(it, 21pt, data)
   show heading.where(level: 3): it => _subheading(it, 17pt, data)
@@ -125,7 +145,7 @@
   ]
 
   show math.equation: set block(breakable: true)
-  set math.equation(numbering: "(1.1)")
+  set math.equation(numbering: equation-numbering())
 
   show figure: set block(breakable: true)
   show figure.where(kind: table): set figure.caption(position: top)

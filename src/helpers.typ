@@ -10,10 +10,12 @@
 
 // The LaTeX environment is a blank breakable box with coloured side bars.
 #let important(body) = context {
-  let bar-color = if mode.get() == "prn" { black } else { colors.red }
+  let print = mode.get() == "prn"
+  let bar-color = if print { black } else { colors.red }
+  let bar-width = if print { 1mm } else { 1.5mm }
   block(
     width: 100%,
-    stroke: (left: 1.5mm + bar-color, right: 1.5mm + bar-color),
+    stroke: (left: bar-width + bar-color, right: bar-width + bar-color),
     inset: (x: 4mm, y: 2mm),
     breakable: true,
     above: 0.8em,
@@ -21,7 +23,8 @@
   )[#body]
 }
 
-#let term(body) = strong(body)
+// The class sets terms in bold italic; filenames and commands in monospace.
+#let term(body) = strong(emph(body))
 
 #let filename(path) = context text(
   font: mono-font.get(),
