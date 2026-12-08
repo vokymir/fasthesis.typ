@@ -28,6 +28,12 @@ Typst package. `AGENTS_GENERAL.md` still applies.
 - [x] Check the package against Typst publishing requirements.
 - [x] Update README/AGENTS.md with any behaviour or usage changes.
 - [x] Report final status and remaining risks.
+- [ ] Install `typst-package-check`, run it, and fix every finding.
+- [ ] Re-verify table, figure, heading, and list fidelity against the LaTeX
+      class, including long-table page breaks.
+- [ ] Expand `template/main.typ` to demonstrate short and long tables, large
+      images, all list types, multiple listings, equations, and appendices.
+- [ ] Recompile the expanded template, inspect the PDF, and update docs.
 
 ## Implemented fixes (LaTeX class vs. package)
 
