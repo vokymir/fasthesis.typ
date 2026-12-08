@@ -10,7 +10,7 @@ keywords = ["fav", "zcu", "uwb", "west-bohemia", "thesis", "fasthesis"]
 categories = ["thesis", "report"]
 disciplines = ["computer-science", "engineering", "mathematics", "physics"]
 compiler = "0.14.0"
-exclude = ["/auto/*", "/.gitignore", "/AGENTS.md", "/AGENTS_GENERAL.md", "/CAVEMAN.md", "/prompt.md"]
+exclude = ["/auto/*", "/.git/*", "/.gitignore", "/AGENTS.md", "/AGENTS_GENERAL.md", "/CAVEMAN.md", "/prompt.md"]
 
 [template]
 path = "template"

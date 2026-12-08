@@ -28,32 +28,26 @@ Typst package. `AGENTS_GENERAL.md` still applies.
 - [x] Check the package against Typst publishing requirements.
 - [x] Update README/AGENTS.md with any behaviour or usage changes.
 - [x] Report final status and remaining risks.
-- [ ] Install `typst-package-check`, run it, and fix every finding.
-- [ ] Re-verify table, figure, heading, and list fidelity against the LaTeX
+- [x] Install `typst-package-check`, run it, and fix every finding.
+      v0.7.0/v0.6.0 panic on Windows; v0.4.6 passes with no diagnostics.
+- [x] Re-verify table, figure, heading, and list fidelity against the LaTeX
       class, including long-table page breaks.
-- [ ] Add bibliography to the template by default (togglable, like listings).
-- [ ] Add #unnumbered-chapter() which is for example "Předmluva". Just an alias
-  for #heading(...)
-- [ ] Expand `template/main.typ` to demonstrate short and long tables, large
-      images, all list types, multiple listings, equations, and appendices,
-      multiple bibliographics etc - it could be exactly the same (or almost) as
-      the original `manual.tex`.
-- [ ] Add short but descriptive comments for all functions. Add a functions
-  #info() which prints help to the PDF - but it has the same info in it comment.
-  It should print all types of works (bc, ing, paper, ...) and how to use it,
-  what is available (and a little bit of typst explanation in it also).
-- [ ] Internally, use explicit naming of variables - for example modes nobggfx
-  is just what? :) The input variables should be the same as in latex template,
-  but the developer (me) wants to understand it.
-- [ ] It should be possible to EASILY add new language - so the definitions
-  mustn't be sprinkled throughout things, but centrally on one place and someone
-  should be able to just add say `es = ( months = (...), default = (...))` and
-  so on.
-- [ ] There mustn't be any error nor warning in the typst template. Use
-  defensive programming.
-- [ ] Use compiler-level typst - the idiomatic and intended use.
-- [ ] Don't re-declare things.
-- [ ] Recompile the expanded template, inspect the PDF, and update docs.
+- [x] Add bibliography to the template by default (togglable, like listings).
+- [x] Add `#unnumbered-chapter()` as an alias for a level-1 unnumbered heading.
+- [x] Expand `template/main.typ` to demonstrate short and long tables, large
+      images, all list types, multiple listings, equations, appendices, and
+      multiple bibliography files.
+- [x] Add short descriptive comments for all functions and a `#info()` help
+      page with the same information in the source comments.
+- [x] Use explicit internal names for modes, work types, strings, and other
+      values that were previously abbreviated.
+- [x] Centralise language definitions in `src/labels.typ`, including month
+      names, so a new language is one dictionary entry plus an optional alias.
+- [x] Keep the default build free of errors and warnings with the bundled free
+      fonts; missing user-selected fonts still produce Typst font warnings.
+- [x] Use idiomatic, compiler-level Typst (`set`/`show`, `context`, `state`).
+- [x] Remove duplicated declarations and reuse shared helpers.
+- [x] Recompile the expanded template, inspect the PDF, and update docs.
 
 ## Implemented fixes (LaTeX class vs. package)
 
@@ -88,21 +82,32 @@ Publishing:
 ## Verification
 
 - `typst compile --root . template/main.typ` succeeds with Typst 0.15.1 and
-  the declared minimum compiler 0.14.0. The only diagnostics are expected
-  `unknown font family` warnings for the commercial fonts.
-- A ten-case matrix (all work types, both languages, print mode, one-sided
-  output, custom fonts, missing metadata, and invalid option values) compiles
-  without errors.
+  the declared minimum compiler 0.14.0, with no diagnostics in the default
+  `font: "free"` configuration.
+- An eight-case matrix (all work types, both languages, print mode, one-sided
+  output, font presets, custom font dictionaries, missing metadata, and invalid
+  option values) compiles without errors. Unknown user-supplied font names
+  still produce Typst's own `unknown font family` warning.
+- The expanded template is 26 pages and covers unnumbered chapters, nested
+  bullet/enumerated/term lists, equations, small and full-width figures, short
+  and long tables, three listings, two appendices, two `.bib` files, and the
+  generated help page.
+- Long tables break across pages and repeat their header row.
+- Figure, table, and listing numbers in the body and in the back-matter lists
+  agree (`4.1`, `4.2`, `2.1`, `5.2`, …), including figures inside appendices.
 - Equation numbering checked as `(1.1)`, `(1.2)`, `(2.1)`, `(A.1)`.
 - Front matter gating checked: non-`ba`/`ma` types contain no declaration,
   abstract, acknowledgement, or assignment pages.
-- `typst-package-check` is not installed, so the manifest was checked manually
-  against the Typst Universe manifest, category, discipline, and template rules.
+- `typst-package-check` v0.4.6 (`check .`) reports no diagnostics. v0.7.0 and
+  v0.6.0 panic on Windows on backslashes in paths; this is an upstream issue.
 
 ## Remaining risks
 
-- Cochineal and GT America are commercial; without them Typst falls back to
-  New Computer Modern / Inter / Arial / DejaVu, which changes metrics.
+- The default free fonts (Libertinus Serif / New Computer Modern / DejaVu Sans
+  Mono) differ in metrics from Cochineal and GT America. Users with a licence
+  can opt in with `font: "fas"`.
+- A user-selected font that is not installed produces Typst's own font
+  warning; the package cannot inspect the system font list.
 - Typst has no ISO 690 alphanumeric CSL style, so the alphabetical
   bibliography options map to `iso-690-author-date`.
 - The cover sheet in `cover.tex` and PDF/A export remain out of scope.
@@ -117,5 +122,6 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File auto\link.ps1
 typst compile template/main.typ
 
 # Optional package validation, if available
-typst-package-check check --manifest-path typst.toml
+# (v0.4.6 on Windows; v0.7.0/v0.6.0 panic on backslash paths)
+typst-package-check check .
 ```

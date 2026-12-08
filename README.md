@@ -147,8 +147,14 @@ Typst heading levels mirror the LaTeX sectioning commands:
 | `====` | `\subsubsection` | Numbered sub-subsection |
 | `=====` | `\paragraph` | Small inline heading |
 
-For an unnumbered chapter-like page, use
-`#heading(level: 1, numbering: none)[Foreword]`.
+For an unnumbered chapter-like page, use the helper:
+
+```typst
+#unnumbered-chapter[Foreword]
+```
+
+It is an alias for `heading(level: 1, numbering: none, outlined: true)`, so it
+still appears in the contents but has no chapter number.
 
 Start the appendix by wrapping its chapters in `#appendix[...]`. This opens a
 new page, resets the heading counter and switches chapter numbers to `A`, `B`,
@@ -167,10 +173,12 @@ new page, resets the heading counter and switches chapter numbers to `A`, `B`,
 ]
 ```
 
-Put `#bibliography(...)` at the end of the body. The contents page is placed
-before the body and the lists of figures, tables and listings after the
-bibliography. To place a list yourself, disable it in `thesis.with(...)` and
-call the corresponding public function:
+Put `#bibliography(...)` at the end of the body. The starter template keeps it
+behind a `show-bibliography` toggle and passes an array of two `.bib` files,
+which Typst combines into one list. The contents page is placed before the body
+and the lists of figures, tables and listings after the bibliography. To place
+a list yourself, disable it in `thesis.with(...)` and call the corresponding
+public function:
 
 ```typst
 #import "@preview/unofficial-fasthesis:0.1.0": *
@@ -184,7 +192,7 @@ call the corresponding public function:
 A listing is an ordinary figure with a custom kind, which makes it show up in
 the list of listings:
 
-```typst
+````typst
 #figure(
   kind: "listing",
   supplement: "Listing",
@@ -194,24 +202,51 @@ the list of listings:
   #let x = 1
   ```
 ]
-```
+````
 
 The package also exposes small semantic helpers from the original class:
 `#important[...]` for a highlighted note with coloured side bars, `#term[...]`,
 `#filename[...]` and `#command[...]` for inline text.
 
+## Built-in help
+
+`#info()` prints a help page with the accepted work types, main options,
+available functions, and a short Typst syntax refresher. Call it inside the
+document body, for example in a dedicated help chapter. The same information
+is kept in the source comments, so it is available without a PDF viewer.
+
+```typst
+= Help
+
+#info()
+```
+
+The help follows the document language. Pass `language: "en"` explicitly if
+you call it before `thesis.with(...)` has selected a language.
+
 ## Fonts
 
 The original class uses the commercial **Cochineal** and **GT America** families,
-which cannot be redistributed in a Typst package. The package therefore uses
-font priority lists:
+which cannot be redistributed in a Typst package. The default is therefore a
+free preset that compiles on a fresh Typst installation without font warnings:
 
-- **Body:** `Cochineal`, `New Computer Modern`, `Libertinus Serif`
-- **Headings:** `GTAmerica`, `Inter`, `Arial`
-- **Monospace:** `GT America Mono`, `DejaVu Sans Mono`
+- **Body:** `Libertinus Serif`, `New Computer Modern`
+- **Headings:** `New Computer Modern`, `Libertinus Serif`
+- **Monospace:** `DejaVu Sans Mono`
 
-If GT America is installed on your system it is used automatically. Otherwise
-the free fallbacks apply. You can replace any of the three groups:
+If you have a licence for the FAS typefaces and have installed them, switch to
+the matching preset:
+
+```typst
+#show: thesis.with(
+  font: "fas",
+  // ...
+)
+```
+
+`font: "fas"` lists Cochineal, GT America, and GT America Mono first and keeps
+free fallbacks, so a missing family does not abort compilation. You can replace
+any of the three groups individually:
 
 ```typst
 #show: thesis.with(
@@ -244,7 +279,10 @@ A single string or array sets all three groups to the same font(s).
   the main matter.
 - Chapter/section hierarchy, contents, appendix with lettered chapters, and
   the back-matter lists of figures, tables and listings.
+- Long tables that break across pages and repeat their header row.
 - The `important` callout and inline semantic helpers from the LaTeX manual.
+- A generated help page (`#info()`) covering work types, options, functions,
+  and basic Typst syntax.
 
 ## Out of scope
 
@@ -334,17 +372,12 @@ needed for local testing:
 ```
 
 If you do not want to link the package at all, put your test document in the
-**repository root** and import the source directly:
-
-```typst
-#import "src/lib.typ": thesis
-```
-
-Typst forbids relative paths that escape the project root, so from a document
-in `template/` you must use the linked `@preview/...` form (or pass
-`--root .` to the compiler). The published `template/main.typ` always uses
-`@preview/...` — typst-package-check rejects relative imports from a template
-into its own package.
+repository root and import the source directly with a relative path. Typst
+forbids relative paths that escape the project root, so from a document in
+`template/` you must use the linked `@preview/...` form (or pass `--root .` to
+the compiler). The published `template/main.typ` always uses `@preview/...` —
+typst-package-check rejects relative imports from a template into its own
+package.
 
 ### 3. Compile
 

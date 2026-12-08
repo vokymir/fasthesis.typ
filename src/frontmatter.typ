@@ -1,30 +1,32 @@
 // Front matter pages mirroring the FASThesis LaTeX class.
 
-#import "defs.typ": colors, backgrounds, warning-box
+#import "defs.typ": backgrounds, warning-box, accent-color, band-color
 #import "labels.typ"
 
-#let accent(data) = if data.mode == "prn" { black } else { colors.fas-dark }
-#let band-color(data) = if data.mode == "prn" { black } else { colors.fas }
+// Strings for the selected document language.
+#let strings(data) = labels.get(data.language)
 
-#let strings(data) = labels.get(data.lang)
-
+// Work-type label printed on the title pages.
 #let type-text(data) = {
   let t = strings(data)
   if data.work-type == "oth" { data.work-type-spec } else { t.types.at(data.work-type) }
 }
 
+// Full author name without academic degrees.
 #let author-name(data) = data.author.first + " " + data.author.last
 
+// Department logo, optionally forced to the black variant.
 #let logo(data, black: false) = {
   if data.department == none {
     none
   } else {
-    let variant = if black or data.mode == "prn" { "black" } else { "cmyk" }
-    let code = if data.lang == "en" { "en" } else { "cz" }
+    let variant = if black or data.output-mode == "prn" { "black" } else { "cmyk" }
+    let code = if data.language == "en" { "en" } else { "cz" }
     image("../assets/" + data.department + "-" + variant + "-" + code + ".svg", height: 25.2mm)
   }
 }
 
+// Full-page department background for the colour title page.
 #let background(data) = {
   if data.show-background and data.department != none {
     let name = backgrounds.at(data.department, default: none)
@@ -34,8 +36,10 @@
   }
 }
 
-#let warning-block(data) = warning-box(data.warnings)
+// Visible warnings collected while resolving the thesis arguments.
+#let warning-block(data) = warning-box(data.warnings, data.language)
 
+// Front-matter footer with parenthesised roman page numbers.
 #let roman-footer(data) = context {
   let odd = calc.rem(counter(page).get().first(), 2) == 1
   let side = if data.two-sided { if odd { right } else { left } } else { right }
@@ -45,16 +49,19 @@
   ]
 }
 
+// Front-matter section title (21 pt, bold, accent colour).
 #let section-title(data, body) = block(above: 1.2em, below: 1.5em)[
   #set par(justify: false)
-  #text(size: 21pt, weight: "bold", fill: accent(data), font: data.fonts.heading)[#body]
+  #text(size: 21pt, weight: "bold", fill: accent-color(data), font: data.fonts.heading)[#body]
 ]
 
+// Front-matter subsection title used for the keywords line.
 #let subsection-title(data, body) = block(above: 1.2em, below: 1.5em)[
   #set par(justify: false)
-  #text(size: 17pt, weight: "bold", fill: accent(data), font: data.fonts.heading)[#body]
+  #text(size: 17pt, weight: "bold", fill: accent-color(data), font: data.fonts.heading)[#body]
 ]
 
+// Colour title page with the department background and logo.
 #let title-page(data) = {
   let t = strings(data)
   page(
@@ -85,6 +92,7 @@
   ]
 }
 
+// Black-and-white half-title page.
 #let bastard-title(data) = {
   let t = strings(data)
   page(
@@ -118,6 +126,7 @@
   ]
 }
 
+// Citation record printed on the copyright page.
 #let citation-record(data) = {
   let t = strings(data)
   let typ = type-text(data)
@@ -125,6 +134,7 @@
   [#upper(data.author.last), #data.author.first. *#data.title*. #t.place, #data.date.year. #typ. #t.university, #t.faculty, #dept.]
 }
 
+// Copyright and citation page.
 #let copyright-page(data) = {
   let t = strings(data)
   page(
@@ -136,7 +146,7 @@
     #if not data.show-bastard [#warning-block(data)]
     #v(0.48 * 297mm)
     #set text(size: 11pt)
-    #if data.lang == "cs" [
+    #if data.language == "cs" [
       © #author-name(data), #data.date.year \
     ] else [
       © #data.date.year #author-name(data) \
@@ -153,6 +163,7 @@
   ]
 }
 
+// Placeholder or supplied PDF page for the official assignment.
 #let assignment-page(data, front: true) = {
   let t = strings(data)
   let src = if front { data.assignment-front } else { data.assignment-back }
@@ -175,6 +186,7 @@
   ]
 }
 
+// Author declaration with gendered Czech wording and signature line.
 #let declaration-page(data) = {
   let t = strings(data)
   let typ = t.type-acc.at(data.work-type)
@@ -185,7 +197,7 @@
     footer: roman-footer(data),
   )[
     #section-title(data, t.at("declaration-label"))
-    #if data.lang == "cs" [
+    #if data.language == "cs" [
       #t.at("declaration-a") #t.determiner.at(data.work-type) #typ #t.wrote.at(data.sex) #t.at("declaration-b")
     ] else [
       #t.at("declaration-a") #t.determiner.at(data.work-type) #typ #t.at("declaration-b")
@@ -197,7 +209,7 @@
       #data.aux-declaration
     ]
     #v(2em)
-    #t.at("signature-place")#if data.lang == "en" [,] #t.at("signature-prefix") #data.date.day#if data.lang == "cs" [.] #data.date.month #data.date.year
+    #t.at("signature-place")#if data.language == "en" [,] #t.at("signature-prefix") #data.date.day#if data.language == "cs" [.] #data.date.month #data.date.year
     #v(1.5em)
     #align(right)[
       #box(width: 75mm)[
@@ -212,6 +224,7 @@
   ]
 }
 
+// Primary and secondary abstracts followed by keywords.
 #let abstract-page(data) = {
   let t = strings(data)
   let primary = if data.abstract-primary != none {
@@ -245,6 +258,7 @@
   ]
 }
 
+// Optional acknowledgement page.
 #let acknowledgement-page(data) = {
   let t = strings(data)
   page(
@@ -259,6 +273,7 @@
   ]
 }
 
+// Extra user-supplied front matter.
 #let aux-page(data) = {
   page(
     paper: "a4",
@@ -268,6 +283,7 @@
   )[#data.aux-frontmatter]
 }
 
+// Warning page used when no other front-matter page would show the warnings.
 #let warning-only-page(data) = {
   page(
     paper: "a4",
@@ -277,11 +293,12 @@
   )[#warning-block(data)]
 }
 
+// Generate the complete front matter in the order required by the work type.
 #let generate(data) = {
   let has-declaration = data.work-type in ("ba", "ma")
   let has-assignment = data.work-type in ("ba", "ma")
 
-  set text(font: data.fonts.body, size: 12pt, lang: data.lang)
+  set text(font: data.fonts.body, size: 12pt, lang: data.language)
   set par(justify: true, leading: 0.65em, spacing: 0.65em)
 
   if data.warnings.len() > 0 and not data.show-bastard and not data.show-copyright {

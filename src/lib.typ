@@ -11,7 +11,11 @@
 #import "styles.typ"
 #import "lists.typ"
 #import "helpers.typ"
+#import "info.typ" as help
 
+
+// Set up the whole qualification thesis. Ordinary Typst syntax in `body` is
+// styled by the package; see README.md for the full argument reference.
 #let thesis(
   title: none,
   author: none,
@@ -48,19 +52,16 @@
 ) = {
   let warnings = ()
 
-  // Language
-  let lang = if language in ("cs", "czech") {
-    "cs"
-  } else if language in ("en", "english") {
-    "en"
-  } else {
+  // Language: resolve accepted aliases and keep a complete string table.
+  let resolved-language = labels.resolve(language)
+  if resolved-language == none {
     warnings.push("Unknown `language` value `" + str(language) + "`; using `cs`.")
-    "cs"
+    resolved-language = "cs"
   }
-  let t = labels.get(lang)
+  let strings = labels.get(resolved-language)
 
-  // Work type (accept all LaTeX aliases)
-  let typ = if str(work-type) in defs.work-types {
+  // Work type: accept the LaTeX aliases and map them to one canonical code.
+  let resolved-work-type = if str(work-type) in defs.work-types {
     defs.work-types.at(str(work-type))
   } else {
     warnings.push("Unknown `work-type` value `" + str(work-type) + "`; using `ba`.")
@@ -68,23 +69,23 @@
   }
 
   // Department: intentionally no default, warn when missing.
-  let dept = department
-  if dept == none {
+  let resolved-department = department
+  if resolved-department == none {
     warnings.push("`department` is not set; department logo and background are omitted.")
-  } else if dept not in defs.departments {
-    warnings.push("Unknown `department` value `" + str(dept) + "`; logo and background are omitted.")
-    dept = none
+  } else if resolved-department not in defs.departments {
+    warnings.push("Unknown `department` value `" + str(resolved-department) + "`; logo and background are omitted.")
+    resolved-department = none
   }
 
-  // Finalisation mode
-  let render-mode = if str(mode) in defs.modes {
+  // Output mode: `pdf` (colour), `prn` (black only), `nobggfx` (no background).
+  let resolved-mode = if str(mode) in defs.modes {
     defs.modes.at(str(mode))
   } else {
     warnings.push("Unknown `mode` value `" + str(mode) + "`; using `pdf`.")
     "pdf"
   }
 
-  // Sex (only affects Czech declaration wording)
+  // Sex only affects the Czech declaration wording.
   let author-sex = if str(sex) in defs.sexes {
     defs.sexes.at(str(sex))
   } else {
@@ -92,51 +93,58 @@
     "he"
   }
 
-  // Bibliography style
-  let bib-style = if str(bibliography-style) in defs.bibliography-styles {
+  // Bibliography style: keep the LaTeX option name, map it to a CSL style.
+  let resolved-bibliography-style = if str(bibliography-style) in defs.bibliography-styles {
     str(bibliography-style)
   } else {
     warnings.push("Unknown `bibliography-style` value `" + str(bibliography-style) + "`; using `iso690alph`.")
     "iso690alph"
   }
 
-  // Fonts
+  // A bibliography is not inserted automatically: paths passed to a package
+  // function resolve relative to the package, not to the user's document.
+  // Put #bibliography(...) in the body where it belongs.
+
   let fonts = defs.font-list(font)
+  let doc-title = if title == none { strings.at("missing-title") } else { title }
+  let author-data = defs.author-parts(author, resolved-language)
+  let supervisor-name = if supervisor == none { strings.at("supervisor-default") } else { supervisor }
+  let supervisor-label = if resolved-work-type == "bpr" {
+    strings.at("supervisor-project")
+  } else {
+    strings.supervisor
+  }
+  let work-type-label = if work-type-spec == none {
+    strings.types.at(resolved-work-type)
+  } else {
+    work-type-spec
+  }
+  let date-data = defs.date-parts(date, resolved-language)
 
-  // Title and author
-  let doc-title = if title == none { t.at("missing-title") } else { title }
-  let author-data = defs.author-parts(author, lang)
-  let supervisor-name = if supervisor == none { t.at("supervisor-default") } else { supervisor }
-  let supervisor-label = if typ == "bpr" { t.at("supervisor-project") } else { t.supervisor }
-  let spec = if work-type-spec == none { t.types.at(typ) } else { work-type-spec }
-
-  // Date
-  let date-data = defs.date-parts(date, lang)
-
-  // Keywords (accept a string with commas or an array)
+  // Keywords accept a comma-separated string or an array.
   let keyword-list = if type(keywords) == str {
-    keywords.split(",").map(k => k.trim()).filter(k => k != "")
+    keywords.split(",").map(keyword => keyword.trim()).filter(keyword => keyword != "")
   } else {
     keywords
   }
 
-  // Abstract secondary label defaults to the opposite language label.
+  // The secondary abstract label defaults to the other language's label.
   let secondary-label = if abstract-secondary-label == none {
-    t.at("abstract-secondary")
+    strings.at("abstract-secondary")
   } else {
     abstract-secondary-label
   }
 
   let data = (
-    lang: lang,
-    department: dept,
-    work-type: typ,
+    language: resolved-language,
+    department: resolved-department,
+    work-type: resolved-work-type,
     sex: author-sex,
-    mode: render-mode,
+    output-mode: resolved-mode,
     two-sided: two-sided,
-    show-background: show-background and render-mode != "prn" and render-mode != "nobggfx",
+    show-background: show-background and resolved-mode != "prn" and resolved-mode != "nobggfx",
     fonts: fonts,
-    bibliography-style: bib-style,
+    bibliography-style: resolved-bibliography-style,
     title: doc-title,
     author: author-data,
     supervisor: supervisor-name,
@@ -149,7 +157,7 @@
     acknowledgement: acknowledgement,
     aux-declaration: aux-declaration,
     aux-frontmatter: aux-frontmatter,
-    work-type-spec: spec,
+    work-type-spec: work-type-label,
     show-bastard: show-bastard,
     show-copyright: show-copyright,
     trademark: trademark,
@@ -172,8 +180,8 @@
   // Main matter restarts at 1 with Arabic numerals. Styles must wrap the body:
   // set/show rules declared in a helper only affect content inside that helper.
   set page(numbering: "1")
-  lists.set-language(lang)
-  helpers.set-mode(render-mode)
+  lists.set-language(resolved-language)
+  helpers.set-mode(resolved-mode)
   helpers.set-mono-font(fonts.mono)
   styles.apply(data)[
     #counter(page).update(1)
@@ -196,8 +204,22 @@
   counter(heading).update(0)
   counter(math.equation).update(0)
   pagebreak(weak: true)
+  context styles.appendix-start-page.update(here().page())
   body
 }
+
+// Alias for an unnumbered first-level heading, e.g. a foreword. It is listed
+// in the contents but has no chapter number.
+#let unnumbered-chapter(body, outlined: true) = heading(
+  level: 1,
+  numbering: none,
+  outlined: outlined,
+  body,
+)
+
+// Print a short help page in the document. The same information is kept in
+// the source comments and in README.md.
+#let info(language: auto) = help.info(language: language)
 
 // Re-export the lists so they can also be placed manually at a custom spot.
 #let contents = lists.contents

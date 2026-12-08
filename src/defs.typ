@@ -1,5 +1,7 @@
 // Shared values and small defensive helpers for the FASThesis template.
 
+#import "labels.typ"
+
 #let colors = (
   fas: cmyk(6%, 27%, 100%, 12%),
   fas-dark: cmyk(5%, 28%, 100%, 24%),
@@ -19,6 +21,9 @@
 
 #let departments = ("kfy", "kgm", "kiv", "kky", "kma", "kme")
 
+// Canonical work types, in the order used by the help page and README.
+#let work-type-list = ("sem", "ba", "bpr", "ma", "rig", "phd", "hab", "oth")
+
 // LaTeX aliases are kept so existing FASThesis option values keep working.
 #let work-types = (
   sem: "sem",
@@ -35,9 +40,12 @@
   oth: "oth",
 )
 
-#let languages = (cs: "cs", czech: "cs", en: "en", english: "en")
+// `mode` keeps the LaTeX option names. `pdf` means full colour with page
+// backgrounds, `prn` means print-only black and white, and `nobggfx` means
+// full colour without the decorative page backgrounds.
 #let modes = (pdf: "pdf", prn: "prn", nobggfx: "nobggfx")
 #let sexes = (he: "he", she: "she", male: "he", female: "she")
+
 // Typst bundles ISO 690 author-date and numeric CSL styles, but no
 // alphanumeric one. The two alphabetical LaTeX options use author-date.
 #let bibliography-styles = (
@@ -47,28 +55,47 @@
   ftalph: "iso-690-author-date",
 )
 
-#let default-fonts = (
-  body: ("Cochineal", "New Computer Modern", "Libertinus Serif"),
-  heading: ("GTAmerica", "Inter", "Arial"),
-  mono: ("GT America Mono", "DejaVu Sans Mono"),
+// `free` uses only fonts shipped with Typst, so a fresh install compiles
+// without font warnings. `fas` restores the commercial FAS typefaces for
+// users who have a licence and installed them.
+#let font-presets = (
+  free: (
+    body: ("Libertinus Serif", "New Computer Modern"),
+    heading: ("New Computer Modern", "Libertinus Serif"),
+    mono: ("DejaVu Sans Mono",),
+  ),
+  fas: (
+    body: ("Cochineal", "New Computer Modern", "Libertinus Serif"),
+    heading: ("GTAmerica", "Inter", "Arial", "New Computer Modern"),
+    mono: ("GT America Mono", "DejaVu Sans Mono"),
+  ),
 )
 
+#let default-fonts = font-presets.free
+
+// Normalise the `font` argument to a `(body, heading, mono)` dictionary.
 #let font-list(fonts) = {
   if fonts == none {
     default-fonts
+  } else if type(fonts) == str and fonts in font-presets {
+    font-presets.at(fonts)
   } else if type(fonts) == str or type(fonts) == array {
     (body: fonts, heading: fonts, mono: fonts)
-  } else {
-    let merged = ()
+  } else if type(fonts) == dictionary {
+    let merged = (:)
     for (key, value) in default-fonts.pairs() {
-      merged.insert(key, if key in fonts { fonts.at(key) } else { value })
+      merged.insert(key, fonts.at(key, default: value))
     }
     merged
+  } else {
+    default-fonts
   }
 }
 
+// Split an author name into the fields printed on the title pages.
 #let author-parts(author, lang) = {
-  let fallback = if lang == "cs" { ("Autor", "Příjmení") } else { ("Author", "Surname") }
+  let t = labels.get(lang)
+  let fallback = (t.author-fallback-first, t.author-fallback-last)
   if author == none {
     (first: fallback.at(0), last: fallback.at(1), front-degrees: "", behind-degrees: "")
   } else if type(author) == str {
@@ -89,16 +116,9 @@
   }
 }
 
+// Format a date with the month names of the selected language.
 #let date-parts(date, lang) = {
-  let cs-months = (
-    "ledna", "února", "března", "dubna", "května", "června",
-    "července", "srpna", "září", "října", "listopadu", "prosince",
-  )
-  let en-months = (
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-  )
-  let months = if lang == "cs" { cs-months } else { en-months }
+  let months = labels.get(lang).months
   let source = if type(date) == datetime { date } else { datetime.today() }
   let month = calc.clamp(source.month() - 1, 0, 11)
   (
@@ -108,8 +128,14 @@
   )
 }
 
+// Accent colour for headings and rules (black in print-only mode).
+#let accent-color(data) = if data.output-mode == "prn" { black } else { colors.fas-dark }
+
+// Colour of the full-width title band (black in print-only mode).
+#let band-color(data) = if data.output-mode == "prn" { black } else { colors.fas }
+
 // A compact, visible warning box rendered at the top of the document.
-#let warning-box(messages) = {
+#let warning-box(messages, lang) = {
   if messages.len() == 0 {
     none
   } else {
@@ -122,7 +148,7 @@
       below: 1em,
     )[
       #set text(size: 9pt, fill: rgb("#664d03"))
-      *Template warnings* \
+      #strong(labels.get(lang).template-warnings) \
       #for message in messages [
         • #message \
       ]

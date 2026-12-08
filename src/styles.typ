@@ -1,18 +1,42 @@
 // Typography that is attached to Typst's basic syntax with set/show rules.
 
-#import "defs.typ": colors, bibliography-styles
+#import "defs.typ": accent-color, band-color, bibliography-styles, colors
 #import "labels.typ"
 
-#let accent(data) = if data.mode == "prn" { black } else { colors.fas-dark }
-#let band(data) = if data.mode == "prn" { black } else { colors.fas }
+// Page on which the first appendix starts. Figures on later pages use letter
+// chapter numbers; figures before it keep decimal numbers in the back-matter
+// lists even after the appendix has been typeset.
+#let appendix-start-page = state("unofficial-fasthesis-appendix-start", none)
 
+// Return the last item of an array, or `none` when it is empty.
 #let _last-or-none(values) = if values.len() == 0 { none } else { values.last() }
 
+// Format a heading number at its own location. Unnumbered headings get "".
 #let _heading-number(it) = context {
   if it.numbering == none or it.location() == none {
     ""
   } else {
     numbering(it.numbering, ..counter(heading).at(it.location()))
+  }
+}
+
+// Memoir numbers figures, tables, and equations per chapter (or appendix).
+// The original element is queried by its own counter so the chapter number is
+// correct inside the back-matter lists too, where `here()` points at the list.
+#let _figure-number(n, kind: image) = context {
+  let elements = query(figure.where(kind: kind))
+  let target = elements.at(n - 1, default: none)
+  let target-page = if target == none { here().page() } else { target.location().page() }
+  let chapter = if target == none {
+    counter(heading).at(here()).first()
+  } else {
+    counter(heading).at(target.location()).first()
+  }
+  let start = appendix-start-page.get()
+  if start != none and target-page >= start {
+    numbering("A.1", chapter, n)
+  } else {
+    numbering("1.1", chapter, n)
   }
 }
 
@@ -25,6 +49,7 @@
   )
 }
 
+// Running head: chapter on even pages, section on odd pages (two-sided).
 #let _header(data) = context {
   let page-no = counter(page).get().first()
   let odd = calc.rem(page-no, 2) == 1
@@ -51,10 +76,11 @@
       #if selected.numbering != none [#_heading-number(selected) ]
       #selected.body
     ]
-    #line(length: 61.8%, stroke: (if data.mode == "prn" { 1pt } else { 3pt }) + accent(data))
+    #line(length: 61.8%, stroke: (if data.output-mode == "prn" { 1pt } else { 3pt }) + accent-color(data))
   ]
 }
 
+// Outer page number, mirrored on two-sided documents.
 #let _footer(data) = context {
   let odd = calc.rem(counter(page).get().first(), 2) == 1
   let side = if data.two-sided { if odd { right } else { left } } else { right }
@@ -64,19 +90,20 @@
   ]
 }
 
+// Section/subsection heading: regular-weight number, bold title.
 #let _subheading(it, size, data) = context {
   let num = _heading-number(it)
   block(above: 1.2em, below: 1.5em)[
     #set par(justify: false)
     #if num == "" [
-      #text(size: size, weight: "bold", fill: accent(data), font: data.fonts.heading)[#it.body]
+      #text(size: size, weight: "bold", fill: accent-color(data), font: data.fonts.heading)[#it.body]
     ] else [
       #grid(
         columns: (auto, 1fr),
         gutter: 0.618em,
         align: horizon,
-        [#text(size: size, fill: accent(data), font: data.fonts.heading)[#num]],
-        [#text(size: size, weight: "bold", fill: accent(data), font: data.fonts.heading)[#it.body]],
+        [#text(size: size, fill: accent-color(data), font: data.fonts.heading)[#num]],
+        [#text(size: size, weight: "bold", fill: accent-color(data), font: data.fonts.heading)[#it.body]],
       )
     ]
   ]
@@ -95,7 +122,7 @@
     header-ascent: 25%,
     footer-descent: 25%,
   )
-  set text(font: data.fonts.body, size: 12pt, lang: data.lang)
+  set text(font: data.fonts.body, size: 12pt, lang: data.language)
   set par(justify: true, leading: 0.65em, spacing: 0.65em)
   set heading(numbering: "1.1.1.1.1")
 
@@ -116,7 +143,7 @@
         // same baseline as a numbered chapter.
         v(1em)
         block(above: 0pt, below: 1.5em)[
-          #text(size: 30pt, weight: "bold", fill: accent(data), font: data.fonts.heading)[#it.body]
+          #text(size: 30pt, weight: "bold", fill: accent-color(data), font: data.fonts.heading)[#it.body]
         ]
       } else {
         block(above: 0pt, below: 1.5em)[
@@ -124,9 +151,9 @@
             columns: (auto, 1fr, auto),
             gutter: 1em,
             align: horizon,
-            [#text(size: 30pt, weight: "bold", fill: accent(data), font: data.fonts.heading)[#it.body]],
-            [#line(length: 100%, stroke: (if data.mode == "prn" { 1pt } else { 2pt }) + accent(data))],
-            [#box(width: 27mm, inset: 4mm, fill: accent(data))[
+            [#text(size: 30pt, weight: "bold", fill: accent-color(data), font: data.fonts.heading)[#it.body]],
+            [#line(length: 100%, stroke: (if data.output-mode == "prn" { 1pt } else { 2pt }) + accent-color(data))],
+            [#box(width: 27mm, inset: 4mm, fill: accent-color(data))[
                 #align(center + horizon)[#move(dy: 8pt)[#text(size: 52pt, fill: white, font: data.fonts.heading, weight: "bold")[#num]]]
               ]],
           )
@@ -140,24 +167,35 @@
   show heading.where(level: 4): it => _subheading(it, 14pt, data)
   // The class implements \paragraph as a bold inline title followed by a dot.
   show heading.where(level: 5): it => [
-    #set text(size: 12pt, font: data.fonts.heading, fill: accent(data))
-    #strong(it.body)#text(fill: accent(data))[.] #h(1em)
+    #set text(size: 12pt, font: data.fonts.heading, fill: accent-color(data))
+    #strong(it.body)#text(fill: accent-color(data))[.] #h(1em)
   ]
 
   show math.equation: set block(breakable: true)
   set math.equation(numbering: equation-numbering())
 
+  set figure(numbering: _figure-number)
+  show figure.where(kind: table): set figure(numbering: _figure-number.with(kind: table))
+  show figure.where(kind: "listing"): set figure(numbering: _figure-number.with(kind: "listing"))
   show figure: set block(breakable: true)
   show figure.where(kind: table): set figure.caption(position: top)
   show figure.where(kind: image): set figure.caption(position: bottom)
+  show figure.where(kind: "listing"): set figure.caption(position: top)
   show figure.caption: set text(size: 10pt, font: data.fonts.body)
 
+  // Booktabs-like horizontal rules: heavy outer rules, light row rules.
   set table(
-    stroke: (x: none, y: 0.4pt + colors.gray),
+    stroke: (
+      top: 1.5pt + colors.gray,
+      bottom: 1.5pt + colors.gray,
+      x: none,
+      y: 0.4pt + colors.gray,
+    ),
     inset: (x: 6pt, y: 4pt),
     align: center,
   )
   show table: set text(size: 10pt)
+  show table.header: set text(weight: "bold")
 
   set list(indent: 1.2em, body-indent: 0.6em)
   set enum(indent: 1.2em, body-indent: 0.6em)
@@ -172,7 +210,7 @@
   show raw: set text(font: data.fonts.mono, size: 0.92em)
 
   set bibliography(
-    title: labels.get(data.lang).bibliography,
+    title: labels.get(data.language).bibliography,
     style: bibliography-styles.at(data.bibliography-style, default: "iso-690-author-date"),
   )
   show bibliography: set text(size: 11pt)
