@@ -50,6 +50,10 @@ Typst package. `AGENTS_GENERAL.md` still applies.
 - [x] Give figures, tables, and listings independent per-chapter sequences, as
       memoir does, including the appendix restart.
 - [x] Accept the two assignment pages as content made in the user's document.
+- [x] Centre chapter numbers optically in their yellow boxes using cap-height
+      bounds instead of a manual baseline shift.
+- [x] Match the colour title-page geometry of the LaTeX class: logo top left,
+      title band two thirds down, place/year near the bottom.
 - [x] Recompile the expanded template, inspect the PDF, and update docs.
 
 ## Implemented fixes (LaTeX class vs. package)
@@ -66,6 +70,9 @@ Front matter:
       75 mm dotted line and the name centred beneath it.
 - [x] Front-matter headings use the class section/subsection style (21 pt /
       17 pt, bold, accent colour) and body text uses the body font.
+- [x] Colour title page follows the class geometry: department logo at the top
+      left (37 mm, 31.6 mm), type label above the band, band ending at two
+      thirds of the page height, and place/year 77 mm below the band.
 
 Main matter:
 
@@ -73,6 +80,10 @@ Main matter:
       each chapter and at the start of the appendix.
 - [x] Numbered section/subsection numbers use the regular heading weight; only
       the title is bold. Unnumbered headings get no empty number column.
+- [x] Chapter number boxes centre the cap-height band of the number, so 1–9 and
+      A–Z sit optically centred and stay independent of the selected font. The
+      former manual 8 pt downward shift and its variable baseline error are
+      gone.
 - [x] `term` is bold italic, and `important` uses the class bar widths/colours.
 
 Publishing:
@@ -80,7 +91,7 @@ Publishing:
 - [x] README code fence is terminated.
 - [x] Manifest excludes repository-only Markdown and build scripts.
 - [x] Template imports the published package name, not a relative source path.
-- [x] Thumbnail is a PNG of the initial title page (1191 × 1684 px, 102 KB).
+- [x] Thumbnail is a PNG of the initial title page (1191 × 1684 px, 118 KB).
 
 ## Verification
 
@@ -105,6 +116,12 @@ Publishing:
   abstract, acknowledgement, or assignment pages.
 - Assignment pages supplied as `image(..., page: n)` content are placed full
   page without page numbers; passing a path panics with an explanatory message.
+- Chapter number boxes measured on the 200 dpi render: number ink is vertically
+  centred within 1–3 px and horizontally within ~3 px, for digits and appendix
+  letters alike.
+- Colour title page measured on the 200 dpi render: band ends at 197.6 mm
+  (two thirds of A4), place/year at 273–276 mm, logo top edge at 31.6 mm, all
+  matching page 1 of the official `manual.pdf`.
 - `typst-package-check` v0.4.6 (`check .`) reports no diagnostics. It is
   installed from the `v0.4.6` git tag with
   `cargo install --git https://github.com/typst/package-check.git --tag v0.4.6 --locked`.

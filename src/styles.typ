@@ -175,7 +175,16 @@
             [#text(size: 30pt, weight: "bold", fill: accent-color(data), font: data.fonts.heading)[#it.body]],
             [#line(length: 100%, stroke: (if data.output-mode == "prn" { 1pt } else { 2pt }) + accent-color(data))],
             [#box(width: 27mm, inset: 4mm, fill: accent-color(data))[
-                #align(center + horizon)[#move(dy: 8pt)[#text(size: 52pt, fill: white, font: data.fonts.heading, weight: "bold")[#num]]]
+                #align(center + horizon)[
+                  #text(
+                    size: 52pt,
+                    fill: white,
+                    font: data.fonts.heading,
+                    weight: "bold",
+                    top-edge: "cap-height",
+                    bottom-edge: "baseline",
+                  )[#num]
+                ]
               ]],
           )
         ]

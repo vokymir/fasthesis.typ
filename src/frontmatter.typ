@@ -61,7 +61,10 @@
   #text(size: 17pt, weight: "bold", fill: accent-color(data), font: data.fonts.heading)[#body]
 ]
 
-// Colour title page with the department background and logo.
+// Colour title page with the department background and logo. The geometry
+// follows the LaTeX class: the title band ends two thirds down the page, the
+// band is 2.6 times the height of its content, the type label sits above it,
+// the place and year sit 77 mm below the band, and the logo is at the top left.
 #let title-page(data) = {
   let t = strings(data)
   page(
@@ -72,23 +75,27 @@
     background: background(data),
   )[
     #set text(font: data.fonts.heading)
-    #pad(x: 25mm, top: 23mm)[
-      #text(size: 25pt, weight: "bold", fill: band-color(data))[#type-text(data)]
-    ]
-    #block(
-      width: 210mm,
-      fill: band-color(data),
-      inset: (x: 25mm, y: 10mm),
-    )[
-      #set text(fill: white)
-      #text(size: 28pt, weight: "bold")[#data.title] \
-      #v(0.35em)
-      #text(size: 21pt)[#author-name(data)]
-    ]
-    #place(bottom + left, dx: 25mm, dy: -22mm)[
-      #text(size: 12pt, fill: band-color(data))[#upper(t.place) #data.date.year]
-    ]
-    #place(bottom + right, dx: -25mm, dy: -17mm)[#logo(data)]
+    #context {
+      let title-matter = block(width: 136mm)[
+        #set text(fill: white)
+        #text(size: 28pt, weight: "bold")[#data.title] \
+        #v(0.35em)
+        #text(size: 21pt)[#author-name(data)]
+      ]
+      let title-height = measure(title-matter).height
+      let band-height = 1.3 * title-height
+      let band-top = 0.666 * 297mm - band-height
+      place(top + left, dy: band-top)[
+        #box(width: 210mm, height: band-height, fill: band-color(data))
+      ]
+      place(top + left, dx: 37mm, dy: band-top + 0.15 * title-height)[#title-matter]
+      let type-label = text(size: 25pt, weight: "bold", fill: band-color(data))[#type-text(data)]
+      place(top + left, dx: 37mm, dy: band-top - measure(type-label).height - 6mm)[#type-label]
+      place(top + left, dx: 37mm, dy: 273mm)[
+        #text(size: 12pt, fill: band-color(data))[#upper(t.place) #data.date.year]
+      ]
+      place(top + left, dx: 37mm, dy: 31.6mm)[#logo(data)]
+    }
   ]
 }
 
