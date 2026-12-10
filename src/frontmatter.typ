@@ -274,10 +274,10 @@
       // declaration paragraph is present). Clamp the gap so the statement
       // always stays on the declaration page.
       #context {
-        let remaining = 297mm - 40mm - here().position().y
-          - measure(block(width: 136mm)[#t.trademark]).height
+        let remaining = 297mm - 40mm - here().position().y - measure(block(width: 136mm)[#t.trademark]).height
         let wanted = if data.aux-declaration != none { 55mm } else { 92mm }
-        v(calc.max(0pt, calc.min(wanted, remaining)))
+        let gap = if remaining < 0pt { 0pt } else if remaining < wanted { remaining } else { wanted }
+        v(gap)
       }
       #t.trademark
     ]
@@ -357,8 +357,11 @@
 }
 
 // Generate the complete front matter in the order required by the work type.
+// Mirrors \frontpages: sem/oth get no declaration/abstract/acknowledgement;
+// bpr/rig/phd/hab get declaration/abstract/acknowledgement but no assignment;
+// ba/ma get both assignment pages and declaration/abstract/acknowledgement.
 #let generate(data) = {
-  let has-declaration = data.work-type in ("ba", "ma")
+  let has-declaration = data.work-type not in ("sem", "oth")
   let has-assignment = data.work-type in ("ba", "ma")
 
   set text(font: data.fonts.body, size: 12pt, lang: data.language)

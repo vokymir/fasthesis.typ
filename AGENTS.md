@@ -18,43 +18,31 @@ Typst package. `AGENTS_GENERAL.md` still applies.
 
 ## Current task list
 
-- [x] Read all project Markdown files and inspect the repository state.
-- [x] Ask the user which work to perform and whether the LaTeX source may be
-      downloaded.
-- [x] Download and extract the original FASThesis LaTeX package.
-- [x] Compare the LaTeX class with the Typst implementation and list gaps.
-- [x] Implement the missing behaviour with the smallest correct changes.
-- [x] Link the package locally, compile `template/main.typ`, and fix errors.
-- [x] Check the package against Typst publishing requirements.
-- [x] Update README/AGENTS.md with any behaviour or usage changes.
-- [x] Report final status and remaining risks.
-- [x] Install `typst-package-check`, run it, and fix every finding.
-      v0.7.0/v0.6.0 panic on Windows; v0.4.6 passes with no diagnostics.
-- [x] Re-verify table, figure, heading, and list fidelity against the LaTeX
-      class, including long-table page breaks.
-- [x] Add bibliography to the template by default (togglable, like listings).
-- [x] Add `#unnumbered-chapter()` as an alias for a level-1 unnumbered heading.
-- [x] Expand `template/main.typ` to demonstrate short and long tables, large
-      images, all list types, multiple listings, equations, appendices, and
-      multiple bibliography files.
-- [x] Add short descriptive comments for all functions and a `#info()` help
-      page with the same information in the source comments.
-- [x] Use explicit internal names for modes, work types, strings, and other
-      values that were previously abbreviated.
-- [x] Centralise language definitions in `src/labels.typ`, including month
-      names, so a new language is one dictionary entry plus an optional alias.
-- [x] Keep the default build free of errors and warnings with the bundled free
-      fonts; missing user-selected fonts still produce Typst font warnings.
-- [x] Use idiomatic, compiler-level Typst (`set`/`show`, `context`, `state`).
-- [x] Remove duplicated declarations and reuse shared helpers.
-- [x] Give figures, tables, and listings independent per-chapter sequences, as
-      memoir does, including the appendix restart.
-- [x] Accept the two assignment pages as content made in the user's document.
-- [x] Centre chapter numbers optically in their yellow boxes using cap-height
-      bounds instead of a manual baseline shift.
-- [x] Match the colour title-page geometry of the LaTeX class: logo top left,
-      title band two thirds down, place/year near the bottom.
-- [x] Recompile the expanded template, inspect the PDF, and update docs.
+- [x] Read all root `.md` files and inspect repository state.
+- [x] Download/extract official FASThesis LaTeX source (`fasthesis.cls`, manuals).
+- [x] Compare LaTeX class/manual against Typst implementation (ground truth).
+- [x] Fix compile blocker in working tree: declaration trademark gap used
+      `calc.max/min` in a context that produced `cannot join length with content`;
+      replaced with explicit length clamp (`src/frontmatter.typ`).
+- [x] Fix front-matter gating to match LaTeX `\frontpages`: assignment pages only
+      for `ba`/`ma`; declaration/abstract/acknowledgement for all except `sem`
+      and `oth` (so `bpr`/`rig`/`phd`/`hab` included). (`src/frontmatter.typ`)
+- [x] Add code-listing line numbers in block raw show rule (LaTeX `listings` uses
+      `numbers=left`, gray small number style). (`src/styles.typ`)
+- [x] Add `zcu` font preset alias (same as `fas`) and keep custom font
+      name/array/dict support for user-supplied fonts. (`src/defs.typ`, README)
+- [x] Confirm language extensibility is centralized in `src/labels.typ` (one
+      dictionary + optional alias) and documented.
+- [x] Compile template with Typst (`typst compile --root . template/main.typ`).
+- [ ] Install/run `typst-package-check` (template checker). Blocked on this
+      machine: no `cargo`/rustup, no prebuilt v0.4.6 Windows asset found via
+      GitHub API; v0.7.0/v0.6.0 known to panic on Windows paths.
+- [ ] Table "continues on next page / continued from previous page" notice.
+      LaTeX longtable uses endfoot/endhead text. Typst 0.15 `table.footer`
+      cannot express "only on non-final broken pages" cleanly (repeat shows on
+      last page; non-repeat shows only last). Needs a safe Typst pattern/manual
+      workaround; not faked.
+- [x] Update README/AGENTS with decisions and current status.
 
 ## Implemented fixes (LaTeX class vs. package)
 

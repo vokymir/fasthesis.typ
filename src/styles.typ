@@ -231,12 +231,26 @@
   set enum(indent: 1.2em, body-indent: 0.6em)
   set terms(indent: 1.2em)
 
-  show raw.where(block: true): set block(
-    width: 100%,
-    inset: 8pt,
-    fill: colors.gray.lighten(88%),
-    stroke: 0.4pt + colors.gray,
-  )
+  show raw.where(block: true): it => {
+    show raw.line: line => block(
+      width: 100%,
+      inset: 0pt,
+      grid(
+        columns: (2.2em, 1fr),
+        column-gutter: 0.8em,
+        align: (right + top, left + top),
+        text(size: 0.75em, fill: colors.gray, font: data.fonts.mono)[#line.number],
+        line.body,
+      ),
+    )
+    block(
+      width: 100%,
+      inset: 8pt,
+      fill: colors.gray.lighten(88%),
+      stroke: 0.4pt + colors.gray,
+      it,
+    )
+  }
   show raw: set text(font: data.fonts.mono, size: 0.92em)
 
   set bibliography(

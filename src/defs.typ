@@ -56,8 +56,9 @@
 )
 
 // `free` uses only fonts shipped with Typst, so a fresh install compiles
-// without font warnings. `fas` restores the commercial FAS typefaces for
-// users who have a licence and installed them.
+// without font warnings. `fas`/`zcu` restores the commercial FAS typefaces
+// for users who have a licence and installed them (GT America is proprietary).
+// Users can also pass a custom font name/array/dict via `font:`.
 #let font-presets = (
   free: (
     body: ("Libertinus Serif", "New Computer Modern"),
@@ -65,6 +66,11 @@
     mono: ("DejaVu Sans Mono",),
   ),
   fas: (
+    body: ("Cochineal", "New Computer Modern", "Libertinus Serif"),
+    heading: ("GTAmerica", "Inter", "Arial", "New Computer Modern"),
+    mono: ("GT America Mono", "DejaVu Sans Mono"),
+  ),
+  zcu: (
     body: ("Cochineal", "New Computer Modern", "Libertinus Serif"),
     heading: ("GTAmerica", "Inter", "Arial", "New Computer Modern"),
     mono: ("GT America Mono", "DejaVu Sans Mono"),

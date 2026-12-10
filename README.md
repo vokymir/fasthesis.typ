@@ -117,9 +117,9 @@ default and produce a visible *Template warnings* box in the document.
 | `hab` | Habilitation thesis | — |
 | `oth` | Other (set `work-type-spec`) | — |
 
-Only `ba` and `ma` include the declaration, abstract, acknowledgement, and the
-two assignment pages. The other types (`sem`, `bpr`, `rig`, `phd`, `hab`, and
-`oth`) start the main matter directly after the title pages.
+Only `ba` and `ma` include the two assignment pages. `sem` and `oth` omit the
+declaration, abstract, and acknowledgement; all other types include them. This
+mirrors the LaTeX `\frontpages` logic.
 
 ### Departments
 
@@ -239,14 +239,15 @@ the matching preset:
 
 ```typst
 #show: thesis.with(
-  font: "fas",
+  font: "fas", // or "zcu" (alias)
   // ...
 )
 ```
 
-`font: "fas"` lists Cochineal, GT America, and GT America Mono first and keeps
-free fallbacks, so a missing family does not abort compilation. You can replace
-any of the three groups individually:
+`font: "fas"` / `"zcu"` lists Cochineal, GT America, and GT America Mono first
+and keeps free fallbacks, so a missing family does not abort compilation. You
+can also pass your own font name/path-installed family (string, array, or dict)
+to replace any of the three groups individually:
 
 ```typst
 #show: thesis.with(
